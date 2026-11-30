@@ -1,7 +1,7 @@
 import "dotenv/config";
 import {
   Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder,
-  EmbedBuilder, ActivityType
+  ContainerBuilder, TextDisplayBuilder, MessageFlags, ActivityType
 } from "discord.js";
 import { discoverNitradoServers, applyPlatformOverride } from "./nitrado.js";
 import { loadState, saveState } from "./state.js";
@@ -35,24 +35,36 @@ async function scan() {
   });
 }
 
-function serverEmbed(server) {
-  const status = server.error ? "API-Fehler" :
+// Discord Components V2: Containers replace classic embeds.
+function v2Card(markdown, accentColor = 0x5865F2) {
+  return new ContainerBuilder()
+    .setAccentColor(accentColor)
+    .addTextDisplayComponents(text => text.setContent(markdown));
+}
+
+function serverCard(server) {
+  const status = server.error ? "⚠️ API-Fehler" :
     server.status === "started" ? "🟢 Online" :
     server.status === "stopped" ? "🔴 Offline" :
     server.status === "restarting" ? "🟠 Neustart" : `⚪ ${server.status}`;
   const platform = server.platform === "switch" ? "Nintendo Switch" :
     server.platform === "other" ? "Andere / nicht Switch" : "Nicht eindeutig erkannt";
-  return new EmbedBuilder().setColor(server.platform === "switch" ? 0xE60012 : 0x5865F2)
-    .setTitle(`🦖 ${server.name}`).setDescription(`**Plattform:** ${platform}\n**Spiel:** ${server.game}`)
-    .addFields(
-      { name: "Status", value: status, inline: true },
-      { name: "Spieler", value: server.players == null ? "—" : String(server.players), inline: true },
-      { name: "Slots", value: server.slots == null ? "—" : String(server.slots), inline: true },
-      { name: "Adresse", value: server.port ? `${server.ip}:${server.port}` : server.ip, inline: true },
-      { name: "Karte", value: server.map, inline: true },
-      { name: "Nitrado Service-ID", value: server.id, inline: true },
-      ...(server.error ? [{ name: "Fehler", value: server.error.slice(0, 900) }] : [])
-    ).setFooter({ text: "Datenquelle: Nitrado API" }).setTimestamp();
+  const address = server.port ? `${server.ip || "?"}:${server.port}` : (server.ip || "—");
+  const details = [
+    `## 🦖 ${server.name || "Unbenannter Server"}`,
+    `**Plattform:** ${platform}`,
+    `**Spiel:** ${server.game || "—"}`,
+    "",
+    `**Status:** ${status}`,
+    `**Spieler:** ${server.players == null ? "—" : server.players} / ${server.slots == null ? "—" : server.slots}`,
+    `**Adresse:** \`${address}\``,
+    `**Karte:** ${server.map || "—"}`,
+    `**Nitrado Service-ID:** \`${server.id}\``,
+    ...(server.error ? ["", `**Fehler:** ${String(server.error).slice(0, 700)}`] : []),
+    "",
+    "-# Datenquelle: Nitrado API"
+  ].join("\n");
+  return v2Card(details, server.error ? 0xED4245 : server.platform === "switch" ? 0xE60012 : 0x5865F2);
 }
 
 function signature(s) {
@@ -69,13 +81,19 @@ async function notifyChanges(servers) {
       const old = previous.server || {};
       const gameChanged = old.game && old.game !== server.game;
       const platformChanged = old.platform && old.platform !== server.platform;
-      let heading = "🔄 Nitrado-Serveränderung erkannt";
-      let details = `**Server:** ${server.name}\n**Status:** ${old.status || "?"} → ${server.status}`;
-      if (gameChanged) details += `\n**Spielwechsel:** ${old.game} → ${server.game}`;
-      if (platformChanged) details += `\n**Plattform:** ${old.platform} → ${server.platform}`;
-      await channel.send({ embeds: [new EmbedBuilder().setColor(0xFEE75C).setTitle(heading)
-        .setDescription(details).addFields({ name: "Service-ID", value: server.id })
-        .setTimestamp()] }).catch(console.error);
+      let details = [
+        "## 🔄 Nitrado-Serveränderung erkannt",
+        `**Server:** ${server.name}`,
+        `**Status:** ${old.status || "?"} → ${server.status}`,
+        ...(gameChanged ? [`**Spielwechsel:** ${old.game} → ${server.game}`] : []),
+        ...(platformChanged ? [`**Plattform:** ${old.platform} → ${server.platform}`] : []),
+        `**Service-ID:** \`${server.id}\``,
+        `-# ${new Date().toLocaleString("de-DE")}`
+      ].join("\n");
+      await channel.send({
+        flags: MessageFlags.IsComponentsV2,
+        components: [v2Card(details, 0xFEE75C)]
+      }).catch(console.error);
     }
     state.servers[server.id] = { signature: currentSig, server };
   }
@@ -97,7 +115,7 @@ client.once("ready", async () => {
   console.log(`Eingeloggt als ${client.user.tag}`);
   const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_TOKEN);
   await rest.put(Routes.applicationGuildCommands(client.user.id, guildId), { body: commands });
-  console.log("Slash-Commands registriert. Nitrado-Überwachung gestartet.");
+  console.log("Slash-Commands registriert. Nitrado-Überwachung gestartet (Components V2).");
   await refreshPresence();
   setInterval(refreshPresence, pollSeconds * 1000);
 });
@@ -105,31 +123,51 @@ client.once("ready", async () => {
 client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== "nitrado") return;
   await interaction.deferReply({ ephemeral: true });
+  const replyCard = (markdown, accent = 0x5865F2) => interaction.editReply({
+    flags: MessageFlags.IsComponentsV2,
+    components: [v2Card(markdown, accent)]
+  });
   try {
     const sub = interaction.options.getSubcommand();
     const servers = await scan();
     if (sub === "scan") {
       await notifyChanges(servers);
-      return interaction.editReply(`Scan abgeschlossen: **${servers.length}** Nitrado-Dienst(e) gefunden.`);
+      return replyCard(`## 🔎 Scan abgeschlossen\n**${servers.length}** Nitrado-Dienst(e) gefunden.`, 0x57F287);
     }
     if (sub === "switch") {
       const switchServers = servers.filter(s => s.platform === "switch");
-      if (!switchServers.length) return interaction.editReply(
-        "Keine Nintendo-Switch-Server sicher erkannt. Falls dein ARK-Switch-Server in der Liste steht, aber die Plattform unbekannt ist, setze `ARK_PLATFORM_OVERRIDE=switch` oder nutze die ID-spezifische Konfiguration."
+      if (!switchServers.length) return replyCard(
+        "## 🎮 Keine Switch-Server sicher erkannt\nFalls dein ARK-Switch-Server in der Liste steht, aber die Plattform unbekannt ist, setze `ARK_PLATFORM_OVERRIDE=switch` oder nutze die ID-spezifische Konfiguration.",
+        0xFEE75C
       );
-      return interaction.editReply({ content: `Nintendo-Switch-ARK-Server: **${switchServers.length}**`, embeds: switchServers.slice(0, 10).map(serverEmbed) });
+      return interaction.editReply({
+        flags: MessageFlags.IsComponentsV2,
+        components: [
+          v2Card(`## 🎮 Nintendo-Switch-ARK-Server\n**${switchServers.length}** Server gefunden.`, 0xE60012),
+          ...switchServers.slice(0, 10).map(serverCard)
+        ]
+      });
     }
     if (sub === "watch") {
       state.watchEnabled = true;
       state.statusChannelId = interaction.channelId;
       saveState(state);
-      return interaction.editReply("Überwachung aktiviert. Für automatische Meldungen nach Neustarts muss `STATUS_CHANNEL_ID` gesetzt sein; danach den Bot neu starten.");
+      return replyCard(`## 🔔 Überwachung aktiviert\nStatusmeldungen werden in diesem Kanal veröffentlicht.\n-# Gespeicherte Kanal-ID: ${interaction.channelId}`, 0x57F287);
     }
-    if (!servers.length) return interaction.editReply("Keine Nitrado-Dienste gefunden. Prüfe deinen API-Token und `NITRADO_SERVICE_IDS`.");
-    return interaction.editReply({ content: `Gefundene Nitrado-Dienste: **${servers.length}**`, embeds: servers.slice(0, 10).map(serverEmbed) });
+    if (!servers.length) return replyCard(
+      "## Keine Nitrado-Dienste gefunden\nPrüfe deinen API-Token und `NITRADO_SERVICE_IDS`.",
+      0xED4245
+    );
+    return interaction.editReply({
+      flags: MessageFlags.IsComponentsV2,
+      components: [
+        v2Card(`## 🦖 Nitrado-Serverübersicht\n**${servers.length}** Dienst(e) gefunden.`, 0x5865F2),
+        ...servers.slice(0, 10).map(serverCard)
+      ]
+    });
   } catch (error) {
     console.error(error);
-    return interaction.editReply(`Fehler: ${error.message}`);
+    return replyCard(`## ❌ Fehler\n${String(error.message || error).slice(0, 1500)}`, 0xED4245);
   }
 });
 
