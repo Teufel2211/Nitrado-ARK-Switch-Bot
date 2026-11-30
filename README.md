@@ -1,66 +1,71 @@
 # Nitrado ARK Switch Bot
 
-Discord-Bot für Nitrado mit:
-- automatischer Erkennung von Nitrado-Diensten über die Nitrado API
-- Erkennung von ARK Nintendo-Switch-Servern, soweit die API Plattform-Metadaten liefert
-- Slash-Commands: `/nitrado scan`, `/nitrado status`, `/nitrado switch`, `/nitrado watch`
-- regelmäßiger Überwachung von Status- und Spieländerungen
-- Meldung von Game-/Serverwechseln (z. B. wenn ein Nitrado-Service auf ein anderes Spiel umgestellt wird)
-- konfigurierbarer Plattform-Override für Switch-Server
-- **Discord Components V2** für Serverkarten, Statusmeldungen und Antworten
+Discord-Bot zur automatischen Überwachung deiner Nitrado-Services – mit Discord Components V2.
 
-## Discord Components V2
+## Automatische Einrichtung
 
-Der Bot verwendet für seine Nachrichten das neue Discord-Komponentenlayout statt klassischer Embeds:
-- Container mit farbigem Akzent
-- strukturierte Textanzeigen mit Markdown
-- getrennte Karten für die einzelnen Server
-- V2-Statusmeldungen im konfigurierten Statuskanal
+Nach dem Eintragen der beiden Tokens und dem Start erledigt der Bot automatisch:
+- alle über die Nitrado-API erreichbaren Services erkennen (keine Service-IDs erforderlich)
+- Slash-Commands auf jedem Discord-Server registrieren, auf dem der Bot installiert ist
+- pro Discord-Server einen Kanal namens #nitrado-status erstellen
+- Status-, Spiel-, Plattform-, IP- und Portänderungen überwachen
+- Statusmeldungen als Discord Components V2 senden
+- erkannte Serverzustände lokal in data/state.json speichern
 
-Die verwendete `discord.js`-Version (`^14.22.1`) unterstützt Components V2. V2-Nachrichten verwenden `MessageFlags.IsComponentsV2`; deshalb werden sichtbare Texte als Komponenten ausgegeben und nicht zusammen mit dem V2-Flag über `content` oder `embeds` gesendet.
+Für automatische Kanalerstellung benötigt der Bot die Berechtigung „Kanäle verwalten“. Zusätzlich braucht er „Kanäle ansehen“, „Nachrichten senden“ und „Nachrichtenverlauf anzeigen“. Ohne Kanalerstellungsrecht verwendet er einen vorhandenen Textkanal, sofern möglich.
 
-## Voraussetzungen
+## Einmalige Voraussetzungen
 
-- Node.js 24+
-- Discord-Bot-Anwendung mit `bot` und `applications.commands` scopes
-- Nitrado API-Token mit Zugriff auf die gewünschten Services
+- Node.js 24 oder neuer
+- Discord-Bot-Anwendung mit den Scopes bot und applications.commands
+- Discord-Bot-Token
+- Nitrado-Langzeit-API-Token mit Zugriff auf die gewünschten Services
 
-## Installation (Windows)
+Wichtig: Ein Nitrado-Token kann keinen Discord-Bot authentifizieren. Deshalb werden beide Tokens benötigt. Tokens niemals in GitHub hochladen oder öffentlich teilen.
 
-1. ZIP/Repository herunterladen und entpacken.
-2. Im Projektordner `npm install` ausführen.
-3. `.env.example` in `.env` kopieren.
-4. Discord- und Nitrado-Zugangsdaten in `.env` eintragen.
-5. `npm start` ausführen.
+## Windows-Installation
 
-## Konfiguration
+1. Repository herunterladen und entpacken.
+2. setup.bat ausführen. Das Skript installiert die Abhängigkeiten und erstellt bei Bedarf die lokale .env.
+3. .env öffnen und DISCORD_TOKEN sowie NITRADO_TOKEN eintragen.
+4. start.bat ausführen.
 
-`NITRADO_SERVICE_IDS` ist optional. Leer = alle über die API sichtbaren Dienste scannen.
-`STATUS_CHANNEL_ID` ist optional. Wenn gesetzt, sendet der Bot erkannte Status-/Spielwechsel in diesen Kanal. Alternativ kann `/nitrado watch` den aktuellen Kanal als Ziel speichern.
-`POLL_INTERVAL_SECONDS` ist standardmäßig 60 Sekunden (Minimum 30).
-`ARK_PLATFORM_OVERRIDE=switch` erzwingt die Switch-Klassifizierung, wenn die API den Plattformtyp nicht liefert.
+Der Bot registriert danach die Slash-Commands und richtet die Statuskanäle selbstständig ein.
 
-Für abweichende Plattformen einzelner Services kann `platformOverrides` in `data/state.json` verwendet werden, z. B.:
+## Discord-Bot einladen
 
-```json
-{
-  "platformOverrides": {
-    "1234567": "switch",
-    "7654321": "other"
-  }
-}
-```
+Im Discord Developer Portal unter OAuth2 > URL Generator die Scopes bot und applications.commands auswählen. Die oben genannten Bot-Berechtigungen aktivieren und den generierten Link öffnen. Der Bot muss auf mindestens einem Server installiert sein.
 
-## Wichtiger Hinweis zur Erkennung
+## Slash-Commands
 
-Die Nitrado API muss bei einem konkreten Service ein Plattform-/Produktmerkmal liefern, damit die automatische Erkennung eindeutig ist. Falls dieses Feld fehlt, bleibt der Status bewusst „Nicht eindeutig erkannt“; nutze dann den Override, statt eine falsche Plattform zu behaupten. Die Switch-Erkennung ist daher von den tatsächlich gelieferten API-Metadaten abhängig.
+- /nitrado status – alle erkannten Nitrado-Server anzeigen
+- /nitrado scan – Nitrado-Services neu scannen
+- /nitrado switch – erkannte Nintendo-Switch-ARK-Server anzeigen
+- /nitrado watch – aktuellen Kanal als Meldungskanal festlegen
+
+## Optionale Einstellungen
+
+| Variable | Standard | Bedeutung |
+|---|---:|---|
+| NITRADO_SERVICE_IDS | leer | Optional auf bestimmte Service-IDs begrenzen; leer = alle Services |
+| POLL_INTERVAL_SECONDS | 60 | Prüfintervall; mindestens 30 Sekunden |
+| STATUS_CHANNEL_NAME | nitrado-status | Name des automatisch erstellten Kanals |
+| ARK_PLATFORM_OVERRIDE | auto | switch, other oder auto |
+
+## Plattform-Erkennung
+
+Die Erkennung nutzt die Metadaten, die Nitrado tatsächlich über die API liefert. Wenn die API keinen eindeutigen Plattformwert bereitstellt, zeigt der Bot „Nicht eindeutig erkannt“ an. Mit ARK_PLATFORM_OVERRIDE=switch lässt sich die Klassifizierung erzwingen.
+
+## Sicherheit und lokale Daten
+
+- .env enthält geheime Tokens und ist durch .gitignore vom Commit ausgeschlossen.
+- data/state.json enthält erkannte Serverzustände und Discord-Kanal-IDs und bleibt lokal.
+- Der Bot gibt Tokens nicht in Logs oder Discord-Nachrichten aus.
 
 ## API
 
-Verwendet:
-- `GET https://api.nitrado.net/services`
-- `GET https://api.nitrado.net/services/{serviceId}/gameservers`
+- GET https://api.nitrado.net/services
+- GET https://api.nitrado.net/services/{serviceId}/gameservers
 
-Authentifizierung über `Authorization: Bearer <token>`.
-
+Authentifizierung über Authorization: Bearer <token>.
 Nitrado API-Dokumentation: https://developers.nitrado.net/
