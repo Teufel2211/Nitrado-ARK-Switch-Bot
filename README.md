@@ -23,6 +23,31 @@ Für automatische Kanalerstellung benötigt der Bot die Berechtigung „Kanäle 
 
 Wichtig: Ein Nitrado-Token kann keinen Discord-Bot authentifizieren. Deshalb werden beide Tokens benötigt. Tokens niemals in GitHub hochladen oder öffentlich teilen.
 
+## KataBump-Installation
+
+Das Projekt ist für KataBump vorbereitet. Die Abhängigkeiten werden dort anhand der package.json automatisch installiert.
+
+1. Repository als ZIP herunterladen oder die Dateien per SFTP/Web-Dateimanager in das Server-Hauptverzeichnis hochladen.
+2. ZIP im Hauptverzeichnis entpacken. package.json und index.js müssen direkt im Hauptverzeichnis liegen – nicht in einem zusätzlichen Unterordner.
+3. In KataBump unter **Startup** die Node.js-Version **24 oder neuer** auswählen.
+4. Unter **Startup → JS FILE** exakt `index.js` eintragen.
+5. Unter **Environment Variables** diese beiden Variablen anlegen:
+   - `DISCORD_TOKEN` = Discord-Bot-Token
+   - `NITRADO_TOKEN` = Nitrado-Langzeit-API-Token
+6. Speichern und den Server über **Console → Start** starten.
+
+KataBump installiert die in package.json aufgeführten Pakete automatisch. Der Startbefehl in package.json lautet zusätzlich `npm start`; der Root-Einstiegspunkt `index.js` lädt die eigentliche Anwendung aus `src/index.js`.
+
+Alternativ kann lokal eine .env-Datei im Hauptverzeichnis verwendet werden. Nicht die Datei .env.example in .env umbenennen und mit echten Tokens ins öffentliche GitHub-Repository hochladen.
+
+### Erforderliche Discord-Berechtigungen
+
+Beim Einladen des Bots die Scopes `bot` und `applications.commands` auswählen und folgende Rechte geben:
+- Kanäle verwalten
+- Kanäle ansehen
+- Nachrichten senden
+- Nachrichtenverlauf anzeigen
+
 ## Windows-Installation
 
 1. Repository herunterladen und entpacken.
@@ -31,10 +56,6 @@ Wichtig: Ein Nitrado-Token kann keinen Discord-Bot authentifizieren. Deshalb wer
 4. start.bat ausführen.
 
 Der Bot registriert danach die Slash-Commands und richtet die Statuskanäle selbstständig ein.
-
-## Discord-Bot einladen
-
-Im Discord Developer Portal unter OAuth2 > URL Generator die Scopes bot und applications.commands auswählen. Die oben genannten Bot-Berechtigungen aktivieren und den generierten Link öffnen. Der Bot muss auf mindestens einem Server installiert sein.
 
 ## Slash-Commands
 
@@ -59,7 +80,8 @@ Die Erkennung nutzt die Metadaten, die Nitrado tatsächlich über die API liefer
 ## Sicherheit und lokale Daten
 
 - .env enthält geheime Tokens und ist durch .gitignore vom Commit ausgeschlossen.
-- data/state.json enthält erkannte Serverzustände und Discord-Kanal-IDs und bleibt lokal.
+- KataBump-Environment-Variablen können statt einer .env-Datei verwendet werden.
+- data/state.json enthält erkannte Serverzustände und Discord-Kanal-IDs und bleibt im Server-Dateisystem.
 - Der Bot gibt Tokens nicht in Logs oder Discord-Nachrichten aus.
 
 ## API
