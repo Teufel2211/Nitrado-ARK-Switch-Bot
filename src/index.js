@@ -27,6 +27,7 @@ import {
   updateGameServerSetting
 } from "./nitrado.js";
 import {
+  cleanupLegacyGlobalData,
   getNitradoTokenForUser,
   listNitradoTokenUserIds,
   loadState,
@@ -39,6 +40,7 @@ if (!process.env.TOKEN_ENCRYPTION_KEY?.trim()) throw new Error("Fehlende Umgebun
 
 const discordToken = process.env.DISCORD_TOKEN.trim();
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+cleanupLegacyGlobalData();
 const state = loadState();
 state.serversByUser ??= {};
 state.preferences ??= {};
