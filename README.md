@@ -36,7 +36,7 @@ Die Steuerzentrale wird per DM gesendet und enthält interaktive Buttons und Aus
 - Deutsch/Englisch-Umschaltung für unterstützte Oberflächentexte.
 
 ### Discord-Sprachkanal-Status
-- Nach dem Verknüpfen des Nitrado-Tokens in einem Discord-Server kann optional ein Sprachkanal einem Server zugeordnet werden.
+- Direkt nach dem Verknüpfen des Nitrado-Tokens in einem Discord-Server kann optional ein Sprachkanal ausgewählt werden. Weitere Server können anschließend nacheinander verknüpft werden.
 - Der Kanalname zeigt automatisch Status und Spielerzahl.
 - Für die Verknüpfung müssen sowohl der Bot als auch der einrichtende Nutzer auf dem Discord-Server die Berechtigung **Kanäle verwalten** haben.
 - Der Sprachkanal bleibt unverändert, wenn der Bot die nötigen Rechte verliert oder den Kanal nicht mehr findet.
@@ -57,6 +57,7 @@ Die Steuerzentrale wird per DM gesendet und enthält interaktive Buttons und Aus
 - Statusmeldungen und tägliche Berichte werden ausschließlich dem jeweiligen Kontoinhaber per DM geschickt.
 - In Discord-Guild-Kanälen werden keine Server-IP-Adressen oder Nitrado-Details veröffentlicht.
 - Der Bot protokolliert keine eingegebenen Nitrado-Tokens.
+- Beim Upgrade von der alten Einzelkonto-Version wird die alte gemeinsame Datei `data/nitrado-token.json` entfernt; jeder Nutzer verbindet sein Konto anschließend neu.
 - Der Bot benötigt keine Kanalverwaltungsrechte, außer wenn ein Nutzer ausdrücklich einen Sprachkanal-Status einrichten möchte.
 
 Direktnachrichten müssen beim Nutzer zugelassen sein, damit Benachrichtigungen und die Steuerzentrale zugestellt werden können.
