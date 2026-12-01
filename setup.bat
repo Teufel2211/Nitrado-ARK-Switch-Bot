@@ -24,6 +24,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [FERTIG] Setup abgeschlossen.
-echo Jetzt .env oeffnen und DISCORD_TOKEN sowie NITRADO_TOKEN eintragen.
+echo Jetzt nur noch DISCORD_TOKEN in .env eintragen.
+echo Den Nitrado-Langzeit-Token gibst du nach dem Start in Discord mit /nitrado token ein.
 start "" notepad ".env"
 pause
