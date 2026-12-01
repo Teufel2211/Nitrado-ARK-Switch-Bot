@@ -1,4 +1,4 @@
-# Contributing to ARKNerthavo
+# Contributing to ARKCtrl
 
 Thank you for considering a contribution.
 
@@ -31,4 +31,4 @@ Create a local `.env` from `.env.example` and use test credentials only in a pri
 
 ## Scope
 
-ARKNerthavo is an independent project. Contributions must not imply endorsement or affiliation by Nitrado, Studio Wildcard, Nintendo or Discord.
+ARKCtrl is an independent project. Contributions must not imply endorsement or affiliation by Nitrado, Studio Wildcard, Nintendo or Discord.

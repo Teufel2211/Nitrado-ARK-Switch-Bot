@@ -1,17 +1,17 @@
-# ARKNerthavo
+# ARKCtrl
 
-**Private Discord control center for your Nitrado game servers.**
+**Multi-user Nitrado ARK Discord bot with a private control center for every user.**
 
-ARKNerthavo is a public, multi-user Discord bot for monitoring and managing personal Nitrado game servers. Each Discord user connects their own Nitrado account. Tokens, server state, preferences, statistics and notifications are kept separate per Discord user.
+ARKCtrl is a public, multi-user Discord bot for monitoring and managing personal Nitrado game servers. Each Discord user connects their own Nitrado account. Tokens, server state, preferences, statistics and notifications are kept separate per Discord user.
 
-ARKNerthavo is an independent community project. It is not affiliated with, endorsed by, or sponsored by Nitrado, Studio Wildcard, Nintendo or Discord.
+ARKCtrl is an independent community project. It is not affiliated with, endorsed by, or sponsored by Nitrado, Studio Wildcard, Nintendo or Discord.
 
 ## For Discord users
 
 1. Invite the bot to your Discord server.
 2. Run `/nitrado token`.
 3. Paste your personal Nitrado long-term token into the private modal.
-4. ARKNerthavo validates the token with Nitrado and stores it encrypted.
+4. ARKCtrl validates the token with Nitrado and stores it encrypted.
 5. Your personal control center is sent to you by direct message.
 
 The token is never entered as a public slash-command option. A user can only view and control servers connected to their own Discord account.
@@ -49,7 +49,7 @@ The availability of actions and settings depends on the Nitrado service, game an
 - A user can link a voice channel to one of their own game servers.
 - The channel name is updated with the server status and current player count.
 - The bot and the configuring user both need the **Manage Channels** permission for the selected channel.
-- If permissions are removed or the channel becomes unavailable, ARKNerthavo leaves the channel unchanged.
+- If permissions are removed or the channel becomes unavailable, ARKCtrl leaves the channel unchanged.
 
 ### Monitoring defaults
 
@@ -114,7 +114,7 @@ Global slash commands may take some time to appear after the bot starts.
 
 ## Commands
 
-ARKNerthavo intentionally exposes one slash-command:
+ARKCtrl intentionally exposes one slash-command:
 
 - `/nitrado token` — opens a private modal to connect or replace the current user's Nitrado long-term token.
 
@@ -131,7 +131,7 @@ All other interaction takes place in the private control center. There is no web
 
 ## Platform detection
 
-Platform detection uses metadata returned by the Nitrado API. If the API does not provide a clear platform value, ARKNerthavo reports that the platform could not be determined. The operator can force a global classification with `ARK_PLATFORM_OVERRIDE=switch` or `ARK_PLATFORM_OVERRIDE=other`.
+Platform detection uses metadata returned by the Nitrado API. If the API does not provide a clear platform value, ARKCtrl reports that the platform could not be determined. The operator can force a global classification with `ARK_PLATFORM_OVERRIDE=switch` or `ARK_PLATFORM_OVERRIDE=other`.
 
 ## Development
 
@@ -160,4 +160,4 @@ Authentication uses `Authorization: Bearer <token>`. Individual actions depend o
 
 ## Project name and licensing
 
-ARKNerthavo is a coined project name selected for this repository. A public web search is not a legal trademark clearance. The project is not currently accompanied by an open-source license: public visibility on GitHub alone does not grant permission to reuse, redistribute or publish the code. A license can be added once the project owner chooses the intended terms.
+ARKCtrl is the project name used for this independent community project. A public search is not legal trademark clearance; trademark rights and availability should be checked in the relevant markets before commercial use. The project is not currently accompanied by an open-source license: public visibility on GitHub alone does not grant permission to reuse, redistribute or publish the code. A license can be added once the project owner chooses the intended terms.
