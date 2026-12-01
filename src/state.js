@@ -97,3 +97,26 @@ export function saveNitradoTokenForUser(userId, token) {
   };
   writeSecureJson(TOKEN_FILE, store);
 }
+
+export function cleanupLegacyGlobalData() {
+  const legacyTokenFile = path.join(DATA_DIR, "nitrado-token.json");
+  try {
+    fs.unlinkSync(legacyTokenFile);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+
+  try {
+    const current = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+    let changed = false;
+    for (const key of ["servers", "statusMessageId", "guildChannels", "platformOverrides"]) {
+      if (Object.hasOwn(current, key)) {
+        delete current[key];
+        changed = true;
+      }
+    }
+    if (changed) writeSecureJson(STATE_FILE, current);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
