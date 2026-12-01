@@ -317,7 +317,7 @@ async function refreshVoiceChannels(userId, servers) {
         continue;
       }
       const botMember = guild.members.me;
-      if (!botMember?.permissions.has(PermissionsBitField.Flags.ManageChannels)) continue;
+      if (!botMember || !channel.permissionsFor(botMember)?.has(PermissionsBitField.Flags.ManageChannels)) continue;
       const status = server.status === "started" ? "🟢" : server.status === "stopped" ? "🔴" : "🟠";
       const players = server.players == null ? "" : " · " + server.players + (server.slots ? "/" + server.slots : "");
       const wantedName = (status + " " + server.name + players).slice(0, 100);
@@ -595,6 +595,11 @@ async function pollAllUsers() {
         const token = getNitradoTokenForUser(userId);
         if (!token) continue;
         const servers = await scanUser(userId, token, true);
+        const prefs = prefsFor(userId);
+        if (prefs.lastApiErrorAt) {
+          delete prefs.lastApiErrorAt;
+          saveState(state);
+        }
         await sendDailyReport(userId, servers);
       } catch (error) {
         console.error("[Polling] Fehler für Discord-Nutzer " + userId + ": " + error.message);
@@ -813,15 +818,22 @@ client.on("interactionCreate", async interaction => {
         throw new Error("Dem Bot fehlt die Berechtigung „Kanäle verwalten“.");
       }
       const requestingMember = await interaction.guild.members.fetch(ownerId).catch(() => null);
-      if (!requestingMember?.permissions.has(PermissionsBitField.Flags.ManageChannels)) {
-        throw new Error("Du brauchst auf diesem Discord-Server die Berechtigung „Kanäle verwalten“, um einen Sprachkanal zu verknüpfen.");
+      if (!requestingMember || !channel.permissionsFor(requestingMember)?.has(PermissionsBitField.Flags.ManageChannels)) {
+        throw new Error("Du brauchst für diesen Sprachkanal die Berechtigung „Kanäle verwalten“.");
       }
       const prefs = prefsFor(ownerId);
       prefs.voiceChannels[serviceId] = { guildId: interaction.guildId, channelId };
       saveState(state);
       const servers = await getServersForUser(ownerId, false);
       await refreshVoiceChannels(ownerId, servers);
-      await interaction.editReply({ content: "Sprachkanal erfolgreich mit deinem Nitrado-Server verknüpft. Der Kanalname wird automatisch aktualisiert." });
+      const remaining = servers.filter(server => server.id !== serviceId && !prefs.voiceChannels[server.id]);
+      await interaction.editReply({
+        flags: MessageFlags.IsComponentsV2,
+        components: [v2Card("## ✅ Sprachkanal verknüpft\nDer ausgewählte Kanal zeigt jetzt Status und Spielerzahl von **" +
+          (servers.find(server => server.id === serviceId)?.name || serviceId) + "** an." +
+          (remaining.length ? "\n\nDu kannst direkt den nächsten Server verknüpfen." : "\n\nAlle verfügbaren Server sind verknüpft."),
+          0x57F287, remaining.length ? [actionRow(voiceServerSelect(ownerId, remaining.slice(0, 25)))] : [])]
+      });
     } catch (error) {
       await interaction.editReply({ content: "Sprachkanal konnte nicht verknüpft werden: " + String(error.message || error).slice(0, 500) });
     }
