@@ -1,13 +1,11 @@
 import "dotenv/config";
 import { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, ContainerBuilder, MessageFlags, ActivityType, ChannelType, PermissionsBitField } from "discord.js";
-import { discoverNitradoServers, applyPlatformOverride } from "./nitrado.js";
-import { loadState, saveState } from "./state.js";
+import { discoverNitradoServers, applyPlatformOverride, getServices } from "./nitrado.js";
+import { loadState, saveState, loadNitradoToken, saveNitradoToken } from "./state.js";
 
-for (const key of ["DISCORD_TOKEN", "NITRADO_TOKEN"]) {
-  if (!process.env[key]?.trim()) throw new Error("Fehlende Umgebungsvariable: " + key);
-}
+if (!process.env.DISCORD_TOKEN?.trim()) throw new Error("Fehlende Umgebungsvariable: DISCORD_TOKEN");
 const discordToken = process.env.DISCORD_TOKEN.trim();
-const nitradoToken = process.env.NITRADO_TOKEN.trim();
+let nitradoToken = loadNitradoToken();
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const state = loadState();
 state.servers ??= {};
@@ -20,11 +18,9 @@ const platformOverride = (process.env.ARK_PLATFORM_OVERRIDE || "auto").toLowerCa
 const tick = String.fromCharCode(96);
 
 const commands = [
-  new SlashCommandBuilder().setName("nitrado").setDescription("Nitrado-Server verwalten")
-    .addSubcommand(s => s.setName("scan").setDescription("Nitrado-Dienste neu erkennen"))
-    .addSubcommand(s => s.setName("status").setDescription("Alle erkannten Server anzeigen"))
-    .addSubcommand(s => s.setName("switch").setDescription("Zeigt erkannte Nintendo-Switch-ARK-Server"))
-    .addSubcommand(s => s.setName("watch").setDescription("Diesen Kanal für Statusmeldungen verwenden"))
+  new SlashCommandBuilder().setName("nitrado").setDescription("Nitrado-Überwachung konfigurieren")
+    .addSubcommand(s => s.setName("token").setDescription("Nitrado-Langzeit-Token sicher hinterlegen")
+      .addStringOption(o => o.setName("token").setDescription("Dein Nitrado-Langzeit-API-Token").setRequired(true).setMaxLength(4000)))
 ].map(c => c.toJSON());
 
 function v2Card(markdown, accentColor = 0x5865F2) {
@@ -89,19 +85,20 @@ async function findOrCreateStatusChannel(guild) {
   if (fallback) {
     state.guildChannels[guild.id] = fallback.id;
     saveState(state);
-    console.warn("[" + guild.name + "] Kein Kanal erstellbar; verwende #" + fallback.name + ". Bot benötigt 'Kanäle verwalten' für automatische Kanalerstellung.");
+    console.warn("[" + guild.name + "] Kein Kanal erstellbar; verwende #" + fallback.name + ".");
     return fallback;
   }
-  console.warn("[" + guild.name + "] Kein verwendbarer Textkanal gefunden. Erteile dem Bot Kanalzugriff und starte ihn neu.");
+  console.warn("[" + guild.name + "] Kein verwendbarer Textkanal gefunden.");
   return null;
 }
 async function setupGuild(guild) {
   const rest = new REST({ version: "10" }).setToken(discordToken);
   await rest.put(Routes.applicationGuildCommands(client.user.id, guild.id), { body: commands });
   await findOrCreateStatusChannel(guild);
-  console.log("[" + guild.name + "] Slash-Commands registriert.");
+  console.log("[" + guild.name + "] Einziger Slash-Command /nitrado token registriert.");
 }
 async function scan() {
+  if (!nitradoToken) throw new Error("Nitrado-Token fehlt. Verwende /nitrado token.");
   const found = await discoverNitradoServers(nitradoToken, configuredIds);
   return found.map(server => applyPlatformOverride(server, state.platformOverrides?.[server.id] || platformOverride));
 }
@@ -139,6 +136,10 @@ async function notifyChanges(servers) {
   saveState(state);
 }
 async function refreshPresence() {
+  if (!nitradoToken) {
+    client.user.setActivity("Nitrado-Token fehlt: /nitrado token", { type: ActivityType.Watching });
+    return;
+  }
   try {
     const servers = await scan();
     await notifyChanges(servers);
@@ -152,7 +153,7 @@ client.once("ready", async () => {
     try { await setupGuild(guild); }
     catch (error) { console.error("[" + guild.name + "] Einrichtung fehlgeschlagen:", error.message); }
   }
-  console.log("Automatische Discord-Einrichtung abgeschlossen. Nitrado-Überwachung gestartet (Components V2).");
+  console.log("Discord-Einrichtung abgeschlossen. Hinterlege den Nitrado-Langzeit-Token mit /nitrado token.");
   await refreshPresence();
   setInterval(refreshPresence, pollSeconds * 1000);
 });
@@ -163,35 +164,23 @@ client.on("guildCreate", async guild => {
 client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== "nitrado") return;
   await interaction.deferReply({ ephemeral: true });
-  const replyCard = (markdown, accent = 0x5865F2) => interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [v2Card(markdown, accent)] });
   try {
-    const sub = interaction.options.getSubcommand();
-    const servers = await scan();
-    if (sub === "scan") {
-      await notifyChanges(servers);
-      return replyCard("## 🔎 Scan abgeschlossen\n**" + servers.length + "** Nitrado-Dienst(e) gefunden.", 0x57F287);
+    const token = interaction.options.getString("token", true).trim();
+    if (token.length < 20) {
+      return interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [v2Card("## ❌ Token ungültig\nDer eingegebene Wert ist zu kurz. Bitte prüfe deinen Nitrado-Langzeit-Token.", 0xED4245)] });
     }
-    if (sub === "switch") {
-      const switchServers = servers.filter(server => server.platform === "switch");
-      if (!switchServers.length) return replyCard("## 🎮 Keine Switch-Server sicher erkannt\nWenn die API keine Plattformdaten liefert, kann die Erkennung nicht sicher sein. Du kannst ARK_PLATFORM_OVERRIDE=switch setzen.", 0xFEE75C);
-      return interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [
-        v2Card("## 🎮 Nintendo-Switch-ARK-Server\n**" + switchServers.length + "** Server gefunden.", 0xE60012),
-        ...switchServers.slice(0, 10).map(serverCard)
-      ] });
-    }
-    if (sub === "watch") {
-      state.guildChannels[interaction.guildId] = interaction.channelId;
-      saveState(state);
-      return replyCard("## 🔔 Überwachung aktiviert\nDieser Kanal erhält ab jetzt die automatischen Nitrado-Meldungen.", 0x57F287);
-    }
-    if (!servers.length) return replyCard("## Keine Nitrado-Dienste gefunden\nPrüfe, ob dein Nitrado-Langzeit-Token Zugriff auf deine Services hat.", 0xED4245);
-    return interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [
-      v2Card("## 🦖 Nitrado-Serverübersicht\n**" + servers.length + "** Dienst(e) gefunden.", 0x5865F2),
-      ...servers.slice(0, 10).map(serverCard)
+    await getServices(token);
+    saveNitradoToken(token);
+    nitradoToken = token;
+    await interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [
+      v2Card("## ✅ Nitrado-Token gespeichert und geprüft\nDer Token wurde erfolgreich von der Nitrado-API akzeptiert. Die automatische Serverüberwachung startet jetzt.", 0x57F287)
     ] });
+    await refreshPresence();
   } catch (error) {
-    console.error(error);
-    return replyCard("## ❌ Fehler\n" + String(error.message || error).slice(0, 1500), 0xED4245);
+    const message = String(error.message || error).replace(/Bearer\s+\S+/gi, "Bearer [geschwärzt]").slice(0, 700);
+    await interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [
+      v2Card("## ❌ Token konnte nicht gespeichert werden\nDie Nitrado-API hat den Token nicht bestätigt. Prüfe den Langzeit-Token und versuche es erneut.\n\n**Fehler:** " + message, 0xED4245)
+    ] });
   }
 });
 process.on("unhandledRejection", error => console.error("[Unhandled]", error));
