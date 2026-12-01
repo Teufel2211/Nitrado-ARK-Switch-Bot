@@ -261,24 +261,28 @@ function notificationText(userId, server, previous, metric) {
   if (server.error) return null;
   const old = previous?.server || {};
   const lines = [];
-  if (prefs.notifications.status && old.status !== server.status) {
-    if (!maintenance) {
-      lines.push("**Status:** " + (old.status || "unbekannt") + " → " + server.status);
-      if (server.status === "stopped") metric.outageStartedAt = new Date().toISOString();
-      if (server.status === "started" && metric.outageStartedAt) {
-        const duration = Math.max(0, Date.now() - new Date(metric.outageStartedAt).getTime());
-        lines.push("**Ausfallzeit:** " + Math.floor(duration / 60000) + " Minuten");
-        metric.outageStartedAt = null;
-      }
+  let outageDurationLine = null;
+  if (old.status !== server.status) {
+    if (server.status === "stopped") metric.outageStartedAt ??= new Date().toISOString();
+    if (server.status === "started" && metric.outageStartedAt) {
+      const duration = Math.max(0, Date.now() - new Date(metric.outageStartedAt).getTime());
+      outageDurationLine = "**Ausfallzeit:** " + Math.floor(duration / 60000) + " Minuten";
+      metric.outageStartedAt = null;
     }
   }
-  if (prefs.notifications.players && old.players !== server.players) {
-    if (old.players != null && server.players != null) {
+  if (prefs.notifications.status && old.status !== server.status && !maintenance) {
+    lines.push("**Status:** " + (old.status || "unbekannt") + " → " + server.status);
+    if (outageDurationLine) lines.push(outageDurationLine);
+  }
+  if (prefs.notifications.players) {
+    if (old.players !== server.players && old.players != null && server.players != null) {
       lines.push("**Spieler:** " + old.players + " → " + server.players +
         (server.slots ? " / " + server.slots : ""));
     }
-    const before = playerNames(old).filter(name => !playerNames(server).includes(name));
-    const after = playerNames(server).filter(name => !playerNames(old).includes(name));
+    const oldNames = playerNames(old);
+    const newNames = playerNames(server);
+    const before = oldNames.filter(name => !newNames.includes(name));
+    const after = newNames.filter(name => !oldNames.includes(name));
     if (before.length) lines.push("**Verlassen:** " + before.slice(0, 8).join(", "));
     if (after.length) lines.push("**Beigetreten:** " + after.slice(0, 8).join(", "));
   }
@@ -867,13 +871,17 @@ client.on("interactionCreate", async interaction => {
         return;
       }
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      if (!state.serversByUser[ownerId]?.[serviceId]) throw new Error("Server gehört nicht zu deinem Nitrado-Konto.");
-      const group = interaction.fields.getTextInputValue("group-name").trim();
-      const prefs = prefsFor(ownerId);
-      if (group) prefs.groups[serviceId] = group;
-      else delete prefs.groups[serviceId];
-      saveState(state);
-      await interaction.editReply({ content: group ? "Servergruppe gespeichert: " + group : "Servergruppe entfernt." });
+      try {
+        if (!state.serversByUser[ownerId]?.[serviceId]) throw new Error("Server gehört nicht zu deinem Nitrado-Konto.");
+        const group = interaction.fields.getTextInputValue("group-name").trim();
+        const prefs = prefsFor(ownerId);
+        if (group) prefs.groups[serviceId] = group;
+        else delete prefs.groups[serviceId];
+        saveState(state);
+        await interaction.editReply({ content: group ? "Servergruppe gespeichert: " + group : "Servergruppe entfernt." });
+      } catch (error) {
+        await interaction.editReply({ content: "Gruppe konnte nicht gespeichert werden: " + String(error.message || error).slice(0, 500) });
+      }
       return;
     }
 
