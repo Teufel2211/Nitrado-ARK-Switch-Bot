@@ -30,6 +30,7 @@ Die Steuerzentrale wird per DM gesendet und enthält interaktive Buttons und Aus
 - Nitrado-Servereinstellungen über Kategorie, Schlüssel und Wert ändern.
 - Wartungsmodus pro Server: erwartete Ausfallmeldungen werden unterdrückt.
 - Eigene Servergruppen wie PvP, PvE oder Cluster Alpha.
+- Spieler-Grenzwert pro Server einstellen; beim Erreichen wird eine private Warnung gesendet.
 - Benachrichtigungen je Ereignistyp aktivieren oder deaktivieren.
 - 7-Tage-Uptime-Schätzung, Ausfallzeit und Spielerrekorde.
 - Optionaler täglicher Serverbericht um 09:00 Uhr (Europe/Berlin).
