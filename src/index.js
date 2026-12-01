@@ -112,8 +112,8 @@ function actionRow(...buttons) {
 function userPanel(userId, intro = null) {
   const text = intro || tr(
     userId,
-    "## 🛠️ Orvexal Control Center\nDeine Server, Statistiken und Einstellungen werden ausschließlich deinem Discord-Konto zugeordnet. Wähle eine Funktion:",
-    "## 🛠️ Orvexal Control Center\nYour servers, statistics and settings are private to your Discord account. Choose an action:"
+    "## 🛠️ ARKNerthavo Control Center\nDeine Server, Statistiken und Einstellungen werden ausschließlich deinem Discord-Konto zugeordnet. Wähle eine Funktion:",
+    "## 🛠️ ARKNerthavo Control Center\nYour servers, statistics and settings are private to your Discord account. Choose an action:"
   );
   return v2Card(text, 0x5865F2, [
     actionRow(
@@ -343,7 +343,7 @@ async function refreshVoiceChannels(userId, servers) {
       const players = server.players == null ? "" : " · " + server.players + (server.slots ? "/" + server.slots : "");
       const wantedName = (status + " " + server.name + players).slice(0, 100);
       if (channel.name !== wantedName) {
-        await channel.setName(wantedName, "Orvexal: automatischer Serverstatus");
+        await channel.setName(wantedName, "ARKNerthavo: automatischer Serverstatus");
       }
     } catch (error) {
       console.warn("[VoiceStatus] Aktualisierung fehlgeschlagen (" + serviceId + "): " + error.message);
