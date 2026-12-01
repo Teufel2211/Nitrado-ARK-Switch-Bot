@@ -1,29 +1,65 @@
 # Nitrado ARK Switch Bot
 
-Öffentlicher Discord-Bot für die private Nitrado-Serverüberwachung mehrerer Nutzer. Jeder Discord-Nutzer verbindet seinen eigenen Nitrado-Account. Tokens und Serverdaten werden nicht zwischen Nutzern geteilt.
+Öffentlicher Discord-Bot für die private Nitrado-Serverüberwachung und -verwaltung mehrerer Nutzer. Jeder Discord-Nutzer verbindet seinen eigenen Nitrado-Account. Tokens, Serverdaten, Einstellungen und Benachrichtigungen werden strikt pro Nutzer getrennt gespeichert.
 
 ## Für Discord-Nutzer
 
 1. Lade den Bot auf deinen Discord-Server ein.
 2. Führe `/nitrado token` aus.
-3. Es öffnet sich ein privates Eingabefenster. Füge dort deinen persönlichen Nitrado-Langzeit-Token ein.
+3. Füge deinen persönlichen Nitrado-Langzeit-Token in das private Eingabefenster ein.
 4. Der Bot prüft den Token bei Nitrado und speichert ihn verschlüsselt.
-5. Deine Serverübersicht erscheint nur als private Antwort. Statusänderungen erhältst du per Direktnachricht.
+5. Du erhältst die persönliche Steuerzentrale per Direktnachricht.
 
-Du kannst denselben Befehl jederzeit erneut ausführen, um deinen gespeicherten Token zu ersetzen. Der Token wird nicht als Slash-Command-Option in den öffentlichen Chat geschrieben.
+Der Token wird nicht als Slash-Command-Option in den öffentlichen Chat geschrieben. Jeder Nutzer kann nur seine eigenen Server steuern und seine eigenen Serverinformationen abrufen.
+
+## Funktionen
+
+### Serverüberwachung
+- Automatische Erkennung aller Nitrado-Services und Gameserver eines Kontos.
+- Statusüberwachung: online, offline, Neustart und API-Fehler.
+- Erkennung von Status-, Spiel-, Plattform-, IP- und Portänderungen.
+- Spielerzahlen, Spielerrekorde und – wenn Nitrado die Spielerliste liefert – Beitritte und Verlassen.
+- Erkennung von Services, die nicht mehr in der Nitrado-API erscheinen.
+- Automatische Wiederholungsversuche bei Nitrado-Verbindungsfehlern.
+
+### Persönliche Discord-Steuerzentrale
+Die Steuerzentrale wird per DM gesendet und enthält interaktive Buttons und Auswahllisten. Sie funktioniert ohne weitere Slash-Commands.
+
+- Eigene Serverliste und manuelle Aktualisierung.
+- Starten, Stoppen und Neustarten mit Bestätigungsabfrage.
+- Nitrado-Servereinstellungen über Kategorie, Schlüssel und Wert ändern.
+- Wartungsmodus pro Server: erwartete Ausfallmeldungen werden unterdrückt.
+- Eigene Servergruppen wie PvP, PvE oder Cluster Alpha.
+- Benachrichtigungen je Ereignistyp aktivieren oder deaktivieren.
+- 7-Tage-Uptime-Schätzung, Ausfallzeit und Spielerrekorde.
+- Optionaler täglicher Serverbericht um 09:00 Uhr (Europe/Berlin).
+- Deutsch/Englisch-Umschaltung für unterstützte Oberflächentexte.
+
+### Discord-Sprachkanal-Status
+- Nach dem Verknüpfen des Nitrado-Tokens in einem Discord-Server kann optional ein Sprachkanal einem Server zugeordnet werden.
+- Der Kanalname zeigt automatisch Status und Spielerzahl.
+- Für die Verknüpfung müssen sowohl der Bot als auch der einrichtende Nutzer auf dem Discord-Server die Berechtigung **Kanäle verwalten** haben.
+- Der Sprachkanal bleibt unverändert, wenn der Bot die nötigen Rechte verliert oder den Kanal nicht mehr findet.
+
+### Monitoring und Statistiken
+- Standardmäßiges Prüfintervall: 60 Sekunden (Minimum 30 Sekunden).
+- Uptime und Ausfallzeiten werden aus den erfolgreichen Polling-Abfragen geschätzt.
+- Tageswerte werden 31 Tage aufbewahrt.
+- Spielerrekorde werden kumuliert gespeichert.
+- Historische Messwerte beginnen erst mit dem ersten Monitoring-Lauf dieser Version; frühere Laufzeiten werden nicht rückwirkend ergänzt.
 
 ## Datenschutz und Mehrbenutzerbetrieb
 
-- Jeder Token ist über die Discord-User-ID einem einzelnen Nutzer zugeordnet.
-- Tokens werden mit AES-256-GCM verschlüsselt in `data/user-tokens.json` gespeichert.
+- Jeder Nitrado-Token ist über die Discord-User-ID einem einzelnen Nutzer zugeordnet.
+- Tokens werden mit AES-256-GCM in `data/user-tokens.json` verschlüsselt.
 - Der Verschlüsselungsschlüssel liegt ausschließlich in der Server-Umgebung als `TOKEN_ENCRYPTION_KEY`.
-- Serverzustände werden pro Discord-Nutzer getrennt in `data/state.json` gespeichert.
-- Statusänderungen werden ausschließlich dem jeweiligen Kontoinhaber per DM geschickt.
-- Der Bot erstellt keine gemeinsamen Statuskanäle und veröffentlicht keine Server-IP-Adressen oder Nitrado-Details in Guild-Kanälen.
+- Serverzustände, Metriken und Einstellungen werden pro Discord-Nutzer getrennt in `data/state.json` gespeichert.
+- Statusmeldungen und tägliche Berichte werden ausschließlich dem jeweiligen Kontoinhaber per DM geschickt.
+- In Discord-Guild-Kanälen werden keine Server-IP-Adressen oder Nitrado-Details veröffentlicht.
 - Der Bot protokolliert keine eingegebenen Nitrado-Tokens.
-- Jeder Nutzer kann nur seinen eigenen Token verbinden oder ersetzen; es gibt keinen globalen Nitrado-Token.
+- Der Bot benötigt keine Kanalverwaltungsrechte, außer wenn ein Nutzer ausdrücklich einen Sprachkanal-Status einrichten möchte.
 
-Direktnachrichten müssen beim Nutzer zugelassen sein, damit Statusmeldungen zugestellt werden können.
+Direktnachrichten müssen beim Nutzer zugelassen sein, damit Benachrichtigungen und die Steuerzentrale zugestellt werden können.
 
 ## Voraussetzungen für den Betreiber
 
@@ -62,13 +98,13 @@ Damit andere Server den Bot hinzufügen können:
 4. Lege als Guild-Install-Scopes `bot` und `applications.commands` fest.
 5. Erstelle den Install-Link und veröffentliche ihn.
 
-Der Bot benötigt keine Kanalverwaltungs- oder Nachrichtenrechte in Discord-Servern. Die Registrierung erfolgt global. Globale Slash-Commands können nach dem Start etwas Zeit brauchen, bis sie überall sichtbar sind.
+Globale Slash-Commands können nach dem Start etwas Zeit brauchen, bis sie überall sichtbar sind.
 
 ## Einziger Slash-Command
 
 - `/nitrado token` — öffnet ein privates Eingabefenster zum Verbinden oder Ersetzen des eigenen Nitrado-Langzeit-Tokens.
 
-Es gibt absichtlich keine öffentlichen Status-, Scan- oder Admin-Commands. Die Überwachung läuft automatisch für alle verbundenen Nutzer.
+Weitere Bedienung erfolgt über Buttons, Menüs und Modals in der privaten Steuerzentrale. Es gibt keine zusätzlichen Slash-Commands, kein Web-Dashboard und kein Premium-System.
 
 ## Optionale Einstellungen
 
@@ -85,6 +121,10 @@ Die Erkennung nutzt die Metadaten, die Nitrado über die API liefert. Wenn die A
 
 - GET https://api.nitrado.net/services
 - GET https://api.nitrado.net/services/{serviceId}/gameservers
+- POST /services/{serviceId}/gameservers/games/start
+- POST /services/{serviceId}/gameservers/stop
+- POST /services/{serviceId}/gameservers/restart
+- POST /services/{serviceId}/gameservers/settings
 
-Authentifizierung über `Authorization: Bearer <token>`.
+Authentifizierung über `Authorization: Bearer <token>`. Die Verfügbarkeit einzelner Aktionen hängt vom jeweiligen Nitrado-Service, Spiel und Token-Berechtigungen ab.
 Nitrado API-Dokumentation: https://developers.nitrado.net/
