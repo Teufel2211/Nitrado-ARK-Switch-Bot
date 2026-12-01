@@ -824,7 +824,15 @@ client.on("interactionCreate", async interaction => {
             (voiceRows.length ? "\n\n**Optional:** Verknüpfe hier einen Discord-Sprachkanal mit einem deiner Server." : ""),
             0x57F287, voiceRows)]
         });
-        await sendControlPanel(interaction.user.id);
+        try {
+          await sendControlPanel(interaction.user.id);
+        } catch (dmError) {
+          console.warn("[DM] Steuerzentrale konnte nicht gesendet werden: " + dmError.message);
+          await interaction.followUp({
+            content: "Dein Nitrado-Konto wurde gespeichert. Aktiviere Direktnachrichten von Servermitgliedern, damit ich dir die private Steuerzentrale senden kann.",
+            flags: MessageFlags.Ephemeral
+          }).catch(() => {});
+        }
       } catch (error) {
         console.error("[Token] Verbindung fehlgeschlagen für Discord-Nutzer " + interaction.user.id + ": " + error.message);
         await interaction.editReply({
