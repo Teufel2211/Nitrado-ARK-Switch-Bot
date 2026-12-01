@@ -1,85 +1,87 @@
 # Nitrado ARK Switch Bot
 
-Discord-Bot zur automatischen Überwachung deiner Nitrado-Services – mit Discord Components V2.
+Öffentlicher Discord-Bot für die private Nitrado-Serverüberwachung mehrerer Nutzer. Jeder Discord-Nutzer verbindet seinen eigenen Nitrado-Account. Tokens und Serverdaten werden nicht zwischen Nutzern geteilt.
 
-## Einrichtung
+## Für Discord-Nutzer
 
-1. Discord-Bot-Token in die Umgebungsvariable `DISCORD_TOKEN` eintragen.
-2. Bot starten und ihm die Scopes `bot` und `applications.commands` sowie die unten genannten Rechte geben.
-3. In Discord den einzigen Befehl `/nitrado token` ausführen und den Nitrado-Langzeit-API-Token in das Eingabefeld einfügen.
-4. Der Bot prüft den Token direkt bei der Nitrado-API. Nur bei erfolgreicher Prüfung wird er lokal gespeichert und die Überwachung gestartet.
+1. Lade den Bot auf deinen Discord-Server ein.
+2. Führe `/nitrado token` aus.
+3. Es öffnet sich ein privates Eingabefenster. Füge dort deinen persönlichen Nitrado-Langzeit-Token ein.
+4. Der Bot prüft den Token bei Nitrado und speichert ihn verschlüsselt.
+5. Deine Serverübersicht erscheint nur als private Antwort. Statusänderungen erhältst du per Direktnachricht.
 
-Der Nitrado-Token wird nicht in einer öffentlichen Nachricht angezeigt. Die Antwort auf den Befehl ist nur für dich sichtbar. Der Token wird in `data/nitrado-token.json` gespeichert; der gesamte Ordner `data/` ist durch `.gitignore` vom Git-Commit ausgeschlossen.
+Du kannst denselben Befehl jederzeit erneut ausführen, um deinen gespeicherten Token zu ersetzen. Der Token wird nicht als Slash-Command-Option in den öffentlichen Chat geschrieben.
 
-## Automatische Funktionen
+## Datenschutz und Mehrbenutzerbetrieb
 
-Nach erfolgreicher Token-Prüfung erledigt der Bot automatisch:
-- alle über die Nitrado-API erreichbaren Services erkennen (keine Service-IDs erforderlich)
-- Slash-Commands auf jedem Discord-Server registrieren, auf dem der Bot installiert ist
-- pro Discord-Server einen Kanal namens #nitrado-status erstellen
-- Status-, Spiel-, Plattform-, IP- und Portänderungen überwachen
-- Statusmeldungen als Discord Components V2 senden
-- erkannte Serverzustände lokal in `data/state.json` speichern
+- Jeder Token ist über die Discord-User-ID einem einzelnen Nutzer zugeordnet.
+- Tokens werden mit AES-256-GCM verschlüsselt in `data/user-tokens.json` gespeichert.
+- Der Verschlüsselungsschlüssel liegt ausschließlich in der Server-Umgebung als `TOKEN_ENCRYPTION_KEY`.
+- Serverzustände werden pro Discord-Nutzer getrennt in `data/state.json` gespeichert.
+- Statusänderungen werden ausschließlich dem jeweiligen Kontoinhaber per DM geschickt.
+- Der Bot erstellt keine gemeinsamen Statuskanäle und veröffentlicht keine Server-IP-Adressen oder Nitrado-Details in Guild-Kanälen.
+- Der Bot protokolliert keine eingegebenen Nitrado-Tokens.
+- Jeder Nutzer kann nur seinen eigenen Token verbinden oder ersetzen; es gibt keinen globalen Nitrado-Token.
 
-Die Überwachung läuft standardmäßig alle 60 Sekunden.
+Direktnachrichten müssen beim Nutzer zugelassen sein, damit Statusmeldungen zugestellt werden können.
 
-## Voraussetzungen und Discord-Rechte
+## Voraussetzungen für den Betreiber
 
 - Node.js 24 oder neuer
-- Discord-Bot-Anwendung mit den Scopes `bot` und `applications.commands`
-- Discord-Bot-Token als Umgebungsvariable `DISCORD_TOKEN`
-- Bot-Berechtigungen: Kanäle verwalten, Kanäle ansehen, Nachrichten senden und Nachrichtenverlauf anzeigen
+- Discord-Bot-Token als `DISCORD_TOKEN`
+- Zufälliger 32-Byte-AES-Schlüssel als Base64 in `TOKEN_ENCRYPTION_KEY`
+- Persistenter Schreibzugriff auf das Verzeichnis `data/`
 
-Ein Nitrado-Token kann keinen Discord-Bot authentifizieren. Deshalb wird der Discord-Bot-Token weiterhin einmalig in KataBump bzw. in der lokalen `.env` benötigt. Der Nitrado-Langzeit-Token wird anschließend direkt über Discord eingegeben.
+Schlüssel lokal generieren:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+Den ausgegebenen Wert als `TOKEN_ENCRYPTION_KEY` in KataBump eintragen. Schlüssel sicher aufbewahren und nicht ins Repository committen. Bei Verlust oder Änderung des Schlüssels können bereits gespeicherte Nitrado-Tokens nicht mehr entschlüsselt werden.
 
 ## KataBump-Installation
 
-1. Repository als ZIP herunterladen oder die Dateien per SFTP/Web-Dateimanager in das Server-Hauptverzeichnis hochladen.
-2. ZIP im Hauptverzeichnis entpacken. `package.json` und `index.js` müssen direkt im Hauptverzeichnis liegen.
-3. In KataBump unter **Startup** Node.js **24 oder neuer** auswählen.
+1. Repository als ZIP herunterladen oder Dateien per SFTP/Web-Dateimanager in das Server-Hauptverzeichnis hochladen.
+2. Im Hauptverzeichnis entpacken. `package.json` und `index.js` müssen direkt dort liegen.
+3. In **Startup** Node.js **24 oder neuer** auswählen.
 4. Unter **Startup → JS FILE** exakt `index.js` eintragen.
-5. Unter **Environment Variables** nur `DISCORD_TOKEN` anlegen.
-6. Speichern und den Server über **Console → Start** starten.
-7. In Discord `/nitrado token` ausführen und den Nitrado-Langzeit-Token eingeben.
+5. Unter **Environment Variables** `DISCORD_TOKEN` und `TOKEN_ENCRYPTION_KEY` eintragen.
+6. Speichern und den Bot starten.
+7. In Discord den Bot mit den Scopes `bot` und `applications.commands` einladen.
 
-KataBump installiert die Abhängigkeiten anhand der `package.json` automatisch. Der Root-Einstiegspunkt `index.js` lädt die Anwendung aus `src/index.js`.
+KataBump installiert die Abhängigkeiten über `package.json`. Das Datenverzeichnis `data/` muss Neustarts und Reinstalls überstehen; sichere es regelmäßig.
 
-## Windows-Installation
+## Discord Developer Portal: öffentlicher Bot
 
-1. Repository herunterladen und entpacken.
-2. `setup.bat` ausführen.
-3. In der geöffneten `.env` nur `DISCORD_TOKEN` eintragen.
-4. `start.bat` ausführen.
-5. In Discord `/nitrado token` ausführen und den Nitrado-Langzeit-Token eingeben.
+Damit andere Server den Bot hinzufügen können:
+
+1. Öffne deine Anwendung im Discord Developer Portal.
+2. Aktiviere unter **Bot** die Option **Public Bot**.
+3. Aktiviere unter **Installation** die **Guild Install**-Methode.
+4. Lege als Guild-Install-Scopes `bot` und `applications.commands` fest.
+5. Erstelle den Install-Link und veröffentliche ihn.
+
+Der Bot benötigt keine Kanalverwaltungs- oder Nachrichtenrechte in Discord-Servern. Die Registrierung erfolgt global. Globale Slash-Commands können nach dem Start etwas Zeit brauchen, bis sie überall sichtbar sind.
 
 ## Einziger Slash-Command
 
-- `/nitrado token` – Nitrado-Langzeit-Token eingeben, durch die API prüfen lassen und sicher lokal speichern.
+- `/nitrado token` — öffnet ein privates Eingabefenster zum Verbinden oder Ersetzen des eigenen Nitrado-Langzeit-Tokens.
 
-Die Eingabe und Antwort des Commands sind ephemer (nur für den ausführenden Nutzer sichtbar). Der Bot gibt den Token nicht in Logs oder Nachrichten aus.
+Es gibt absichtlich keine öffentlichen Status-, Scan- oder Admin-Commands. Die Überwachung läuft automatisch für alle verbundenen Nutzer.
 
 ## Optionale Einstellungen
 
 | Variable | Standard | Bedeutung |
 |---|---:|---|
-| `NITRADO_SERVICE_IDS` | leer | Optional auf bestimmte Service-IDs begrenzen; leer = alle Services |
 | `POLL_INTERVAL_SECONDS` | 60 | Prüfintervall; mindestens 30 Sekunden |
-| `STATUS_CHANNEL_NAME` | nitrado-status | Name des automatisch erstellten Kanals |
-| `ARK_PLATFORM_OVERRIDE` | auto | switch, other oder auto |
+| `ARK_PLATFORM_OVERRIDE` | auto | Plattform-Zuordnung: `switch`, `other` oder `auto` |
 
 ## Plattform-Erkennung
 
-Die Erkennung nutzt die Metadaten, die Nitrado tatsächlich über die API liefert. Wenn die API keinen eindeutigen Plattformwert bereitstellt, zeigt der Bot „Nicht eindeutig erkannt“ an. Mit `ARK_PLATFORM_OVERRIDE=switch` lässt sich die Klassifizierung erzwingen.
+Die Erkennung nutzt die Metadaten, die Nitrado über die API liefert. Wenn die API keinen eindeutigen Plattformwert bereitstellt, zeigt der Bot „Nicht eindeutig erkannt“ an. Der Betreiber kann mit `ARK_PLATFORM_OVERRIDE=switch` die Klassifizierung global erzwingen.
 
-## Sicherheit und lokale Daten
-
-- `.env` enthält nur den Discord-Bot-Token und ist durch `.gitignore` vom Commit ausgeschlossen.
-- Der Nitrado-Token liegt in `data/nitrado-token.json`; `data/` ist vollständig von Git ausgeschlossen.
-- Die Token-Datei wird mit restriktiven Dateirechten angelegt, soweit das Betriebssystem dies unterstützt.
-- KataBump muss das Server-Dateisystem zwischen Neustarts erhalten, damit der gespeicherte Token bestehen bleibt.
-- Tokens niemals in GitHub hochladen oder öffentlich teilen.
-
-## API
+## Nitrado API
 
 - GET https://api.nitrado.net/services
 - GET https://api.nitrado.net/services/{serviceId}/gameservers
