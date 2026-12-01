@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo ==========================================
-echo   Nitrado ARK Switch Bot - Setup
+echo   Orvexal - Setup
 echo ==========================================
 where node >nul 2>nul
 if errorlevel 1 (
@@ -24,7 +24,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [FERTIG] Setup abgeschlossen.
-echo Jetzt nur noch DISCORD_TOKEN in .env eintragen.
+echo Jetzt DISCORD_TOKEN und TOKEN_ENCRYPTION_KEY in .env eintragen.
 echo Den Nitrado-Langzeit-Token gibst du nach dem Start in Discord mit /nitrado token ein.
 start "" notepad ".env"
 pause

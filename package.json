@@ -1,10 +1,10 @@
 {
-  "name": "nitrado-ark-switch-bot",
+  "name": "orvexal-discord-bot",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "main": "index.js",
-  "description": "Discord bot for Nitrado ARK Nintendo Switch detection and Nitrado game-switch monitoring",
+  "description": "Privacy-focused Discord control center for personal Nitrado game server monitoring and management.",
   "engines": {
     "node": ">=24.0.0"
   },

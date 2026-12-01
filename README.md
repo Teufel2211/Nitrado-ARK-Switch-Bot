@@ -1,132 +1,163 @@
-# Nitrado ARK Switch Bot
+# Orvexal
 
-Öffentlicher Discord-Bot für die private Nitrado-Serverüberwachung und -verwaltung mehrerer Nutzer. Jeder Discord-Nutzer verbindet seinen eigenen Nitrado-Account. Tokens, Serverdaten, Einstellungen und Benachrichtigungen werden strikt pro Nutzer getrennt gespeichert.
+**Private Discord control center for your Nitrado game servers.**
 
-## Für Discord-Nutzer
+Orvexal is a public, multi-user Discord bot for monitoring and managing personal Nitrado game servers. Each Discord user connects their own Nitrado account. Tokens, server state, preferences, statistics and notifications are kept separate per Discord user.
 
-1. Lade den Bot auf deinen Discord-Server ein.
-2. Führe `/nitrado token` aus.
-3. Füge deinen persönlichen Nitrado-Langzeit-Token in das private Eingabefenster ein.
-4. Der Bot prüft den Token bei Nitrado und speichert ihn verschlüsselt.
-5. Du erhältst die persönliche Steuerzentrale per Direktnachricht.
+Orvexal is an independent community project. It is not affiliated with, endorsed by, or sponsored by Nitrado, Studio Wildcard, Nintendo or Discord.
 
-Der Token wird nicht als Slash-Command-Option in den öffentlichen Chat geschrieben. Jeder Nutzer kann nur seine eigenen Server steuern und seine eigenen Serverinformationen abrufen.
+## For Discord users
 
-## Funktionen
+1. Invite the bot to your Discord server.
+2. Run `/nitrado token`.
+3. Paste your personal Nitrado long-term token into the private modal.
+4. Orvexal validates the token with Nitrado and stores it encrypted.
+5. Your personal control center is sent to you by direct message.
 
-### Serverüberwachung
-- Automatische Erkennung aller Nitrado-Services und Gameserver eines Kontos.
-- Statusüberwachung: online, offline, Neustart und API-Fehler.
-- Erkennung von Status-, Spiel-, Plattform-, IP- und Portänderungen.
-- Spielerzahlen, Spielerrekorde und – wenn Nitrado die Spielerliste liefert – Beitritte und Verlassen.
-- Erkennung von Services, die nicht mehr in der Nitrado-API erscheinen.
-- Automatische Wiederholungsversuche bei Nitrado-Verbindungsfehlern.
+The token is never entered as a public slash-command option. A user can only view and control servers connected to their own Discord account.
 
-### Persönliche Discord-Steuerzentrale
-Die Steuerzentrale wird per DM gesendet und enthält interaktive Buttons und Auswahllisten. Sie funktioniert ohne weitere Slash-Commands.
+## Features
 
-- Eigene Serverliste und manuelle Aktualisierung.
-- Starten, Stoppen und Neustarten mit Bestätigungsabfrage.
-- Nitrado-Servereinstellungen über Kategorie, Schlüssel und Wert ändern.
-- Wartungsmodus pro Server: erwartete Ausfallmeldungen werden unterdrückt.
-- Eigene Servergruppen wie PvP, PvE oder Cluster Alpha.
-- Spieler-Grenzwert pro Server einstellen; beim Erreichen wird eine private Warnung gesendet.
-- Benachrichtigungen je Ereignistyp aktivieren oder deaktivieren.
-- 7-Tage-Uptime-Schätzung, Ausfallzeit und Spielerrekorde.
-- Optionaler täglicher Serverbericht um 09:00 Uhr (Europe/Berlin).
-- Deutsch/Englisch-Umschaltung für unterstützte Oberflächentexte.
+### Server monitoring
 
-### Discord-Sprachkanal-Status
-- Direkt nach dem Verknüpfen des Nitrado-Tokens in einem Discord-Server kann optional ein Sprachkanal ausgewählt werden. Weitere Server können anschließend nacheinander verknüpft werden.
-- Der Kanalname zeigt automatisch Status und Spielerzahl.
-- Für die Verknüpfung müssen sowohl der Bot als auch der einrichtende Nutzer auf dem Discord-Server die Berechtigung **Kanäle verwalten** haben.
-- Der Sprachkanal bleibt unverändert, wenn der Bot die nötigen Rechte verliert oder den Kanal nicht mehr findet.
+- Automatically discovers Nitrado services and game servers for each connected account.
+- Tracks online, offline, restarting and API-error states.
+- Detects changes to game, platform, IP address and port.
+- Tracks player counts and player peaks; join/leave notifications are sent when Nitrado provides a player list.
+- Notifies users when a previously visible service disappears from the current API response.
+- Retries monitoring after Nitrado API failures.
 
-### Monitoring und Statistiken
-- Standardmäßiges Prüfintervall: 60 Sekunden (Minimum 30 Sekunden).
-- Uptime und Ausfallzeiten werden aus den erfolgreichen Polling-Abfragen geschätzt.
-- Tageswerte werden 31 Tage aufbewahrt.
-- Spielerrekorde werden kumuliert gespeichert.
-- Historische Messwerte beginnen erst mit dem ersten Monitoring-Lauf dieser Version; frühere Laufzeiten werden nicht rückwirkend ergänzt.
+### Personal Discord control center
 
-## Datenschutz und Mehrbenutzerbetrieb
+The control center is delivered by DM and uses Discord Components V2, buttons, select menus and modals.
 
-- Jeder Nitrado-Token ist über die Discord-User-ID einem einzelnen Nutzer zugeordnet.
-- Tokens werden mit AES-256-GCM in `data/user-tokens.json` verschlüsselt.
-- Der Verschlüsselungsschlüssel liegt ausschließlich in der Server-Umgebung als `TOKEN_ENCRYPTION_KEY`.
-- Serverzustände, Metriken und Einstellungen werden pro Discord-Nutzer getrennt in `data/state.json` gespeichert.
-- Statusmeldungen und tägliche Berichte werden ausschließlich dem jeweiligen Kontoinhaber per DM geschickt.
-- In Discord-Guild-Kanälen werden keine Server-IP-Adressen oder Nitrado-Details veröffentlicht.
-- Der Bot protokolliert keine eingegebenen Nitrado-Tokens.
-- Beim Upgrade von der alten Einzelkonto-Version wird die alte gemeinsame Datei `data/nitrado-token.json` entfernt; jeder Nutzer verbindet sein Konto anschließend neu.
-- Der Bot benötigt keine Kanalverwaltungsrechte, außer wenn ein Nutzer ausdrücklich einen Sprachkanal-Status einrichten möchte.
+- View and manually refresh your own server list.
+- Start, stop and restart a server with a confirmation step.
+- Submit game-server setting changes to the Nitrado API.
+- Enable maintenance mode per server to suppress expected downtime alerts.
+- Organize servers into personal groups such as PvP, PvE or Cluster Alpha.
+- Set a player threshold and receive a private alert when it is reached.
+- Enable or disable individual notification types.
+- View estimated 7-day uptime, downtime and player records.
+- Receive an optional daily report at 09:00 (Europe/Berlin).
+- Switch supported interface text between German and English.
 
-Direktnachrichten müssen beim Nutzer zugelassen sein, damit Benachrichtigungen und die Steuerzentrale zugestellt werden können.
+The availability of actions and settings depends on the Nitrado service, game and token permissions.
 
-## Voraussetzungen für den Betreiber
+### Optional Discord voice-channel status
 
-- Node.js 24 oder neuer
-- Discord-Bot-Token als `DISCORD_TOKEN`
-- Zufälliger 32-Byte-AES-Schlüssel als Base64 in `TOKEN_ENCRYPTION_KEY`
-- Persistenter Schreibzugriff auf das Verzeichnis `data/`
+- A user can link a voice channel to one of their own game servers.
+- The channel name is updated with the server status and current player count.
+- The bot and the configuring user both need the **Manage Channels** permission for the selected channel.
+- If permissions are removed or the channel becomes unavailable, Orvexal leaves the channel unchanged.
 
-Schlüssel lokal generieren:
+### Monitoring defaults
+
+- Default polling interval: 60 seconds; minimum: 30 seconds.
+- Uptime and downtime are estimates based on successful polling intervals.
+- Daily samples are retained for 31 days.
+- Player records are cumulative.
+- Historical measurements begin with the first monitoring run of this version; older uptime is not reconstructed.
+
+## Privacy and multi-user isolation
+
+- Each Nitrado token is associated with one Discord user ID.
+- Tokens are encrypted with AES-256-GCM in `data/user-tokens.json`.
+- The encryption key is supplied only through the server environment as `TOKEN_ENCRYPTION_KEY`.
+- Server snapshots, metrics and preferences are stored per Discord user in `data/state.json`.
+- Status alerts and daily reports are sent privately to the relevant account owner.
+- Server IP addresses and Nitrado details are not posted to public Discord channels.
+- The bot does not log submitted Nitrado tokens.
+- On upgrade from the earlier single-account version, the legacy shared token file `data/nitrado-token.json` is removed. Each user must connect their own account again.
+- The bot only requests the Discord Guilds intent. Manage Channels is needed only for the optional voice-channel feature.
+
+**Important:** The `data/` directory contains sensitive account data. Keep it on persistent storage, restrict access to it and include it in secure backups. Never upload it to GitHub or share it with other users.
+
+## Requirements
+
+- Node.js 24 or newer
+- A Discord application and bot token (`DISCORD_TOKEN`)
+- A random 32-byte AES key encoded as Base64 (`TOKEN_ENCRYPTION_KEY`)
+- Persistent read/write storage for the `data/` directory
+
+Generate an encryption key:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
-Den ausgegebenen Wert als `TOKEN_ENCRYPTION_KEY` in KataBump eintragen. Schlüssel sicher aufbewahren und nicht ins Repository committen. Bei Verlust oder Änderung des Schlüssels können bereits gespeicherte Nitrado-Tokens nicht mehr entschlüsselt werden.
+Store the output as `TOKEN_ENCRYPTION_KEY` in your hosting provider's environment settings. Keep the key stable and back it up securely. If it is lost or changed, existing encrypted Nitrado tokens cannot be decrypted.
 
-## KataBump-Installation
+## KataBump installation
 
-1. Repository als ZIP herunterladen oder Dateien per SFTP/Web-Dateimanager in das Server-Hauptverzeichnis hochladen.
-2. Im Hauptverzeichnis entpacken. `package.json` und `index.js` müssen direkt dort liegen.
-3. In **Startup** Node.js **24 oder neuer** auswählen.
-4. Unter **Startup → JS FILE** exakt `index.js` eintragen.
-5. Unter **Environment Variables** `DISCORD_TOKEN` und `TOKEN_ENCRYPTION_KEY` eintragen.
-6. Speichern und den Bot starten.
-7. In Discord den Bot mit den Scopes `bot` und `applications.commands` einladen.
+1. Download the repository ZIP or upload the project files to the server's application directory.
+2. Extract the files so that `package.json` and `index.js` are in the root directory.
+3. Select Node.js **24 or newer** in Startup.
+4. Set **Startup → JS FILE** to `index.js`.
+5. Add `DISCORD_TOKEN` and `TOKEN_ENCRYPTION_KEY` to Environment Variables.
+6. Keep the `data/` directory on persistent storage.
+7. Save and start the bot.
 
-KataBump installiert die Abhängigkeiten über `package.json`. Das Datenverzeichnis `data/` muss Neustarts und Reinstalls überstehen; sichere es regelmäßig.
+KataBump can install dependencies from `package.json`. Back up `data/` regularly and verify that it survives restarts and reinstalls on your selected hosting plan.
 
-## Discord Developer Portal: öffentlicher Bot
+## Discord application setup
 
-Damit andere Server den Bot hinzufügen können:
+To make the bot installable by other Discord users:
 
-1. Öffne deine Anwendung im Discord Developer Portal.
-2. Aktiviere unter **Bot** die Option **Public Bot**.
-3. Aktiviere unter **Installation** die **Guild Install**-Methode.
-4. Lege als Guild-Install-Scopes `bot` und `applications.commands` fest.
-5. Erstelle den Install-Link und veröffentliche ihn.
+1. Open the application in the Discord Developer Portal.
+2. Enable **Public Bot** under **Bot**.
+3. Enable **Guild Install** under **Installation**.
+4. Configure the Guild Install scopes `bot` and `applications.commands`.
+5. Create and share the installation link.
 
-Globale Slash-Commands können nach dem Start etwas Zeit brauchen, bis sie überall sichtbar sind.
+Global slash commands may take some time to appear after the bot starts.
 
-## Einziger Slash-Command
+## Commands
 
-- `/nitrado token` — öffnet ein privates Eingabefenster zum Verbinden oder Ersetzen des eigenen Nitrado-Langzeit-Tokens.
+Orvexal intentionally exposes one slash-command:
 
-Weitere Bedienung erfolgt über Buttons, Menüs und Modals in der privaten Steuerzentrale. Es gibt keine zusätzlichen Slash-Commands, kein Web-Dashboard und kein Premium-System.
+- `/nitrado token` — opens a private modal to connect or replace the current user's Nitrado long-term token.
 
-## Optionale Einstellungen
+All other interaction takes place in the private control center. There is no web dashboard and no premium system.
 
-| Variable | Standard | Bedeutung |
+## Environment variables
+
+| Variable | Default | Description |
 |---|---:|---|
-| `POLL_INTERVAL_SECONDS` | 60 | Prüfintervall; mindestens 30 Sekunden |
-| `ARK_PLATFORM_OVERRIDE` | auto | Plattform-Zuordnung: `switch`, `other` oder `auto` |
+| `DISCORD_TOKEN` | — | Discord bot token |
+| `TOKEN_ENCRYPTION_KEY` | — | Base64-encoded random 32-byte AES key |
+| `POLL_INTERVAL_SECONDS` | `60` | Monitoring interval; values below 30 are raised to 30 |
+| `ARK_PLATFORM_OVERRIDE` | `auto` | Platform override: `switch`, `other` or `auto` |
 
-## Plattform-Erkennung
+## Platform detection
 
-Die Erkennung nutzt die Metadaten, die Nitrado über die API liefert. Wenn die API keinen eindeutigen Plattformwert bereitstellt, zeigt der Bot „Nicht eindeutig erkannt“ an. Der Betreiber kann mit `ARK_PLATFORM_OVERRIDE=switch` die Klassifizierung global erzwingen.
+Platform detection uses metadata returned by the Nitrado API. If the API does not provide a clear platform value, Orvexal reports that the platform could not be determined. The operator can force a global classification with `ARK_PLATFORM_OVERRIDE=switch` or `ARK_PLATFORM_OVERRIDE=other`.
+
+## Development
+
+```bash
+npm install
+npm run check
+npm start
+```
+
+The GitHub Actions workflow runs the JavaScript syntax check on pushes and pull requests. The current automated check validates syntax; it does not replace end-to-end testing against a real Discord application and Nitrado account.
+
+Before opening a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md). For security issues, follow [SECURITY.md](SECURITY.md).
 
 ## Nitrado API
 
-- GET https://api.nitrado.net/services
-- GET https://api.nitrado.net/services/{serviceId}/gameservers
-- POST /services/{serviceId}/gameservers/games/start
-- POST /services/{serviceId}/gameservers/stop
-- POST /services/{serviceId}/gameservers/restart
-- POST /services/{serviceId}/gameservers/settings
+The integration currently uses these API routes:
 
-Authentifizierung über `Authorization: Bearer <token>`. Die Verfügbarkeit einzelner Aktionen hängt vom jeweiligen Nitrado-Service, Spiel und Token-Berechtigungen ab.
-Nitrado API-Dokumentation: https://developers.nitrado.net/
+- `GET https://api.nitrado.net/services`
+- `GET /services/{serviceId}/gameservers`
+- `POST /services/{serviceId}/gameservers/games/start`
+- `POST /services/{serviceId}/gameservers/stop`
+- `POST /services/{serviceId}/gameservers/restart`
+- `POST /services/{serviceId}/gameservers/settings`
+
+Authentication uses `Authorization: Bearer <token>`. Individual actions depend on the service, game and token permissions. See the [Nitrado developer documentation](https://developers.nitrado.net/).
+
+## Project name and licensing
+
+Orvexal is a coined project name selected for this repository. A public web search is not a legal trademark clearance. The project is not currently accompanied by an open-source license: public visibility on GitHub alone does not grant permission to reuse, redistribute or publish the code. A license can be added once the project owner chooses the intended terms.
