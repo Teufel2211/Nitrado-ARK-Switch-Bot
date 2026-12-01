@@ -195,7 +195,17 @@ async function pollAllUsers() {
 async function registerGlobalCommand() {
   const rest = new REST({ version: "10" }).setToken(discordToken);
   await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
-  console.log("Globaler Slash-Command /nitrado token registriert.");
+
+  // Remove legacy guild-scoped command definitions from the previous single-user version.
+  for (const guild of client.guilds.cache.values()) {
+    try {
+      await rest.put(Routes.applicationGuildCommands(client.user.id, guild.id), { body: [] });
+    } catch (error) {
+      console.warn("[Commands] Alte Guild-Commands konnten in " + guild.id + " nicht entfernt werden: " + error.message);
+    }
+  }
+
+  console.log("Globaler Slash-Command /nitrado token registriert; alte Guild-Commands bereinigt.");
 }
 
 client.once("ready", async () => {
