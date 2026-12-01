@@ -4,10 +4,13 @@ import {
   ActivityType,
   ButtonBuilder,
   ButtonStyle,
+  ChannelSelectMenuBuilder,
+  ChannelType,
   Client,
   GatewayIntentBits,
   MessageFlags,
   ModalBuilder,
+  PermissionsBitField,
   REST,
   Routes,
   SlashCommandBuilder,
@@ -72,6 +75,7 @@ function prefsFor(userId) {
   }
   prefs.groups ??= {};
   prefs.maintenance ??= {};
+  prefs.voiceChannels ??= {};
   prefs.dailyReport ??= false;
   prefs.language ??= "de";
   return prefs;
@@ -292,6 +296,44 @@ function notificationText(userId, server, previous, metric) {
     lines.join("\n") + "\n-# " + new Date().toLocaleString("de-DE");
 }
 
+async function refreshVoiceChannels(userId, servers) {
+  const links = prefsFor(userId).voiceChannels;
+  for (const [serviceId, link] of Object.entries(links)) {
+    const server = servers.find(item => item.id === serviceId);
+    if (!server) continue;
+    try {
+      const guild = await client.guilds.fetch(link.guildId);
+      const channel = await guild.channels.fetch(link.channelId);
+      if (!channel || channel.type !== ChannelType.GuildVoice) {
+        delete links[serviceId];
+        saveState(state);
+        continue;
+      }
+      const botMember = guild.members.me;
+      if (!botMember?.permissions.has(PermissionsBitField.Flags.ManageChannels)) continue;
+      const status = server.status === "started" ? "🟢" : server.status === "stopped" ? "🔴" : "🟠";
+      const players = server.players == null ? "" : " · " + server.players + (server.slots ? "/" + server.slots : "");
+      const wantedName = (status + " " + server.name + players).slice(0, 100);
+      if (channel.name !== wantedName) {
+        await channel.setName(wantedName, "Nitrado ARK Bot: automatischer Serverstatus");
+      }
+    } catch (error) {
+      console.warn("[VoiceStatus] Aktualisierung fehlgeschlagen (" + serviceId + "): " + error.message);
+    }
+  }
+}
+
+function voiceServerSelect(userId, servers) {
+  return new StringSelectMenuBuilder()
+    .setCustomId(`n:voice-server:${userId}`)
+    .setPlaceholder("Server für Sprachkanal-Status auswählen")
+    .addOptions(servers.slice(0, 25).map(server => ({
+      label: String(server.name || "Nitrado Server").slice(0, 100),
+      description: (formatServerStatus(server) + " · Service " + server.id).slice(0, 100),
+      value: server.id
+    })));
+}
+
 async function scanUser(userId, token, sendChanges = true) {
   const servers = (await discoverNitradoServers(token, []))
     .map(server => applyPlatformOverride(server, platformOverride));
@@ -331,6 +373,7 @@ async function scanUser(userId, token, sendChanges = true) {
 
   state.serversByUser[userId] = nextSnapshots;
   saveState(state);
+  await refreshVoiceChannels(userId, servers);
   return servers;
 }
 
@@ -709,6 +752,55 @@ client.on("interactionCreate", async interaction => {
       } catch (error) {
         await interaction.reply({ content: error.message, flags: MessageFlags.Ephemeral });
       }
+    } else if (action === "voice-server") {
+      try {
+        if (!interaction.guildId) throw new Error("Die Sprachkanal-Verknüpfung muss in einem Discord-Server eingerichtet werden.");
+        const serviceId = interaction.values[0];
+        const servers = await getServersForUser(ownerId, false);
+        if (!servers.some(item => item.id === serviceId)) throw new Error("Server gehört nicht zu deinem Nitrado-Konto.");
+        const channelMenu = new ChannelSelectMenuBuilder()
+          .setCustomId(`n:voice-channel:${ownerId}:${serviceId}`)
+          .setPlaceholder("Sprachkanal für den Status auswählen")
+          .setChannelTypes(ChannelType.GuildVoice)
+          .setMinValues(1)
+          .setMaxValues(1);
+        await interaction.update({
+          flags: MessageFlags.IsComponentsV2,
+          components: [v2Card("## 🔊 Sprachkanal verknüpfen\nWähle einen Sprachkanal auf diesem Discord-Server. Der Bot benötigt dort die Berechtigung **Kanäle verwalten**. Der Kanalname wird automatisch mit Serverstatus und Spielerzahl aktualisiert.", 0x5865F2, [
+            actionRow(channelMenu)
+          ])]
+        });
+      } catch (error) {
+        await interaction.reply({ content: error.message, flags: MessageFlags.Ephemeral });
+      }
+    }
+    return;
+  }
+
+  if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("n:voice-channel:")) {
+    const [, , ownerId, serviceId] = interaction.customId.split(":");
+    if (ownerId !== interaction.user.id) {
+      await interaction.reply({ content: "Diese Verknüpfung gehört einem anderen Discord-Nutzer.", flags: MessageFlags.Ephemeral });
+      return;
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      if (!interaction.guild) throw new Error("Discord-Server nicht gefunden.");
+      const channelId = interaction.values[0];
+      const channel = await interaction.guild.channels.fetch(channelId);
+      if (!channel || channel.type !== ChannelType.GuildVoice) throw new Error("Bitte einen normalen Sprachkanal auswählen.");
+      const botMember = interaction.guild.members.me;
+      if (!botMember?.permissions.has(PermissionsBitField.Flags.ManageChannels)) {
+        throw new Error("Dem Bot fehlt die Berechtigung „Kanäle verwalten“.");
+      }
+      const prefs = prefsFor(ownerId);
+      prefs.voiceChannels[serviceId] = { guildId: interaction.guildId, channelId };
+      saveState(state);
+      const servers = await getServersForUser(ownerId, false);
+      await refreshVoiceChannels(ownerId, servers);
+      await interaction.editReply({ content: "Sprachkanal erfolgreich mit deinem Nitrado-Server verknüpft. Der Kanalname wird automatisch aktualisiert." });
+    } catch (error) {
+      await interaction.editReply({ content: "Sprachkanal konnte nicht verknüpft werden: " + String(error.message || error).slice(0, 500) });
     }
     return;
   }
@@ -722,11 +814,15 @@ client.on("interactionCreate", async interaction => {
         const services = await getServices(token);
         saveNitradoTokenForUser(interaction.user.id, token);
         const servers = await scanUser(interaction.user.id, token, false);
+        const voiceRows = interaction.guildId && servers.length
+          ? [actionRow(voiceServerSelect(interaction.user.id, servers))]
+          : [];
         await interaction.editReply({
           flags: MessageFlags.IsComponentsV2,
           components: [v2Card("## ✅ Nitrado-Konto verbunden\nDein Token wurde von Nitrado bestätigt und verschlüsselt gespeichert. **" +
-            servers.length + "** Gameserver in **" + services.length + "** Services erkannt.\n\nDie Steuerzentrale wird dir per Direktnachricht geschickt.",
-            0x57F287)]
+            servers.length + "** Gameserver in **" + services.length + "** Services erkannt.\n\nDie Steuerzentrale wird dir per Direktnachricht geschickt." +
+            (voiceRows.length ? "\n\n**Optional:** Verknüpfe hier einen Discord-Sprachkanal mit einem deiner Server." : ""),
+            0x57F287, voiceRows)]
         });
         await sendControlPanel(interaction.user.id);
       } catch (error) {
