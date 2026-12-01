@@ -78,6 +78,7 @@ function prefsFor(userId) {
   }
   prefs.groups ??= {};
   prefs.maintenance ??= {};
+  prefs.playerThresholds ??= {};
   prefs.voiceChannels ??= {};
   prefs.dailyReport ??= false;
   prefs.language ??= "de";
@@ -154,6 +155,21 @@ function groupModal(userId, serviceId) {
   return new ModalBuilder()
     .setCustomId(`n:groupmodal:${userId}:${serviceId}`)
     .setTitle("Servergruppe festlegen")
+    .addComponents(new ActionRowBuilder().addComponents(input));
+}
+
+function thresholdModal(userId, serviceId) {
+  const input = new TextInputBuilder()
+    .setCustomId("player-threshold")
+    .setLabel("Spieler-Grenzwert (0 = deaktivieren)")
+    .setStyle(TextInputStyle.Short)
+    .setPlaceholder("z. B. 20")
+    .setRequired(true)
+    .setMinLength(1)
+    .setMaxLength(3);
+  return new ModalBuilder()
+    .setCustomId(`n:thresholdmodal:${userId}:${serviceId}`)
+    .setTitle("Spieler-Grenzwert festlegen")
     .addComponents(new ActionRowBuilder().addComponents(input));
 }
 
@@ -280,6 +296,11 @@ function notificationText(userId, server, previous, metric) {
     if (old.players !== server.players && old.players != null && server.players != null) {
       lines.push("**Spieler:** " + old.players + " → " + server.players +
         (server.slots ? " / " + server.slots : ""));
+    }
+    const threshold = Number(prefs.playerThresholds[server.id] || 0);
+    if (threshold > 0 && old.players != null && server.players != null &&
+        old.players < threshold && server.players >= threshold) {
+      lines.push("🚨 **Spieler-Grenzwert erreicht:** " + server.players + " / Grenzwert " + threshold);
     }
     const oldNames = playerNames(old);
     const newNames = playerNames(server);
@@ -436,6 +457,7 @@ function serverDetailCard(userId, server) {
     actionRow(
       button(maintenance ? "🟢 Wartung beenden" : "🛠️ Wartungsmodus", `n:maint:${userId}:${server.id}`, maintenance ? ButtonStyle.Success : ButtonStyle.Secondary),
       button("🗂️ Gruppe", `n:group:${userId}:${server.id}`),
+      button("👥 Spielerlimit", `n:threshold:${userId}:${server.id}`),
       button("⚙️ Einstellung", `n:setting:${userId}:${server.id}`)
     ),
     actionRow(button("⬅️ Serverliste", `n:servers:${userId}`), button("🏠 Menü", `n:panel:${userId}`))
@@ -451,6 +473,7 @@ function serverDetailCard(userId, server) {
     "**Service-ID:** " + tick + server.id + tick,
     "**Gruppe:** " + group,
     "**Wartungsmodus:** " + (maintenance ? "Aktiv" : "Aus"),
+    "**Spieler-Grenzwert:** " + (prefs.playerThresholds[server.id] || "Aus"),
     server.error ? "**API-Fehler:** " + String(server.error).slice(0, 300) : ""
   ].filter(Boolean).join("\n"), 0x5865F2, rows);
 }
@@ -714,6 +737,10 @@ client.on("interactionCreate", async interaction => {
         await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [serverDetailCard(ownerId, server)] });
       } else if (action === "group") {
         await interaction.showModal(groupModal(ownerId, serviceId));
+      } else if (action === "threshold") {
+        const servers = await getServersForUser(ownerId, false);
+        if (!servers.some(server => server.id === serviceId)) throw new Error("Server gehört nicht zu deinem Nitrado-Konto.");
+        await interaction.showModal(thresholdModal(ownerId, serviceId));
       } else if (action === "setting") {
         await interaction.showModal(settingModal(ownerId, serviceId));
       } else if (action === "act") {
@@ -895,6 +922,28 @@ client.on("interactionCreate", async interaction => {
         await interaction.editReply({ content: group ? "Servergruppe gespeichert: " + group : "Servergruppe entfernt." });
       } catch (error) {
         await interaction.editReply({ content: "Gruppe konnte nicht gespeichert werden: " + String(error.message || error).slice(0, 500) });
+      }
+      return;
+    }
+
+    if (interaction.customId.startsWith("n:thresholdmodal:")) {
+      const [, , ownerId, serviceId] = interaction.customId.split(":");
+      if (ownerId !== interaction.user.id) {
+        await interaction.reply({ content: "Diese Einstellung gehört einem anderen Nutzer.", flags: MessageFlags.Ephemeral });
+        return;
+      }
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try {
+        if (!state.serversByUser[ownerId]?.[serviceId]) throw new Error("Server gehört nicht zu deinem Nitrado-Konto.");
+        const raw = interaction.fields.getTextInputValue("player-threshold").trim();
+        if (!/^\\d{1,3}$/.test(raw)) throw new Error("Bitte eine ganze Zahl zwischen 0 und 999 eingeben.");
+        const value = Number(raw);
+        if (value === 0) delete prefsFor(ownerId).playerThresholds[serviceId];
+        else prefsFor(ownerId).playerThresholds[serviceId] = value;
+        saveState(state);
+        await interaction.editReply({ content: value === 0 ? "Spieler-Grenzwert deaktiviert." : "Spieler-Grenzwert auf " + value + " gesetzt. Du erhältst eine DM, wenn die Spielerzahl diesen Wert erreicht." });
+      } catch (error) {
+        await interaction.editReply({ content: "Spieler-Grenzwert konnte nicht gespeichert werden: " + String(error.message || error).slice(0, 500) });
       }
       return;
     }
