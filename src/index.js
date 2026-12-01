@@ -806,6 +806,10 @@ client.on("interactionCreate", async interaction => {
       if (!botMember?.permissions.has(PermissionsBitField.Flags.ManageChannels)) {
         throw new Error("Dem Bot fehlt die Berechtigung „Kanäle verwalten“.");
       }
+      const requestingMember = await interaction.guild.members.fetch(ownerId).catch(() => null);
+      if (!requestingMember?.permissions.has(PermissionsBitField.Flags.ManageChannels)) {
+        throw new Error("Du brauchst auf diesem Discord-Server die Berechtigung „Kanäle verwalten“, um einen Sprachkanal zu verknüpfen.");
+      }
       const prefs = prefsFor(ownerId);
       prefs.voiceChannels[serviceId] = { guildId: interaction.guildId, channelId };
       saveState(state);
