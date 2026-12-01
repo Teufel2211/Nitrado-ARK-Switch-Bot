@@ -689,17 +689,17 @@ client.on("interactionCreate", async interaction => {
         if (!server) throw new Error("Dieser Server gehört nicht zu deinem Nitrado-Konto.");
         await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [serverDetailCard(ownerId, server)] });
       } else if (action === "maint") {
+        const servers = await getServersForUser(ownerId, false);
+        const server = servers.find(item => item.id === serviceId);
+        if (!server) throw new Error("Dieser Server gehört nicht zu deinem Nitrado-Konto.");
         const prefs = prefsFor(ownerId);
         prefs.maintenance[serviceId] = !prefs.maintenance[serviceId];
         saveState(state);
         await notifyUser(ownerId,
           "## 🛠️ Wartungsmodus " + (prefs.maintenance[serviceId] ? "aktiviert" : "beendet") +
-          "\n**Server:** " + serviceId +
+          "\n**Server:** " + server.name +
           "\nStatusmeldungen zu Ausfällen werden " + (prefs.maintenance[serviceId] ? "unterdrückt" : "wieder aktiviert") + ".",
           0x5865F2);
-        const servers = await getServersForUser(ownerId, false);
-        const server = servers.find(item => item.id === serviceId);
-        if (!server) throw new Error("Server nicht mehr verfügbar.");
         await interaction.update({ flags: MessageFlags.IsComponentsV2, components: [serverDetailCard(ownerId, server)] });
       } else if (action === "group") {
         await interaction.showModal(groupModal(ownerId, serviceId));
@@ -863,6 +863,7 @@ client.on("interactionCreate", async interaction => {
         return;
       }
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      if (!state.serversByUser[ownerId]?.[serviceId]) throw new Error("Server gehört nicht zu deinem Nitrado-Konto.");
       const group = interaction.fields.getTextInputValue("group-name").trim();
       const prefs = prefsFor(ownerId);
       if (group) prefs.groups[serviceId] = group;
