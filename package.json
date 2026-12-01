@@ -1,10 +1,10 @@
 {
-  "name": "orvexal-discord-bot",
+  "name": "arknerthavo-discord-bot",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "main": "index.js",
-  "description": "Privacy-focused Discord control center for personal Nitrado game server monitoring and management.",
+  "description": "Discord control center for monitoring and managing personal Nitrado ARK game servers.",
   "engines": {
     "node": ">=24.0.0"
   },
