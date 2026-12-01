@@ -375,6 +375,18 @@ async function scanUser(userId, token, sendChanges = true) {
     const metric = updateMetrics(userId, server);
 
     if (sendChanges && previous && previous.signature !== currentSignature) {
+      if (prefs.notifications.api && server.error && !previous.server?.error) {
+        await notifyUser(userId,
+          "## ⚠️ Nitrado-Serverabfrage fehlgeschlagen\n**Server:** " + server.name +
+          "\n**Fehler:** " + String(server.error).slice(0, 500) +
+          "\nIch prüfe den Server automatisch erneut.",
+          0xED4245);
+      } else if (prefs.notifications.api && !server.error && previous.server?.error) {
+        await notifyUser(userId,
+          "## ✅ Nitrado-Server wieder erreichbar\n**Server:** " + server.name +
+          "\nDie Gameserver-Abfrage funktioniert wieder.",
+          0x57F287);
+      }
       const text = notificationText(userId, server, previous, metric);
       if (text) await notifyUser(userId, text);
     }
