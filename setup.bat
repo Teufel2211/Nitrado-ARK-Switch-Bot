@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo ==========================================
-echo   Orvexal - Setup
+echo   ARKNerthavo - Setup
 echo ==========================================
 where node >nul 2>nul
 if errorlevel 1 (
