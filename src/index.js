@@ -936,7 +936,7 @@ client.on("interactionCreate", async interaction => {
       try {
         if (!state.serversByUser[ownerId]?.[serviceId]) throw new Error("Server gehört nicht zu deinem Nitrado-Konto.");
         const raw = interaction.fields.getTextInputValue("player-threshold").trim();
-        if (!/^\\d{1,3}$/.test(raw)) throw new Error("Bitte eine ganze Zahl zwischen 0 und 999 eingeben.");
+        if (!/^\d{1,3}$/.test(raw)) throw new Error("Bitte eine ganze Zahl zwischen 0 und 999 eingeben.");
         const value = Number(raw);
         if (value === 0) delete prefsFor(ownerId).playerThresholds[serviceId];
         else prefsFor(ownerId).playerThresholds[serviceId] = value;
