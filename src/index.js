@@ -63,7 +63,8 @@ const DEFAULT_NOTIFICATIONS = {
   game: true,
   platform: true,
   address: true,
-  missing: true
+  missing: true,
+  api: true
 };
 
 function prefsFor(userId) {
@@ -494,7 +495,8 @@ async function showAlertSettings(interaction, userId) {
     ["game", "Spielwechsel"],
     ["platform", "Plattform"],
     ["address", "IP / Port"],
-    ["missing", "Nicht mehr sichtbare Services"]
+    ["missing", "Nicht mehr sichtbare Services"],
+    ["api", "Nitrado-Verbindungsfehler"]
   ];
   const rows = [];
   for (let i = 0; i < names.length; i += 3) {
@@ -590,6 +592,17 @@ async function pollAllUsers() {
         await sendDailyReport(userId, servers);
       } catch (error) {
         console.error("[Polling] Fehler für Discord-Nutzer " + userId + ": " + error.message);
+        const prefs = prefsFor(userId);
+        const lastAlert = prefs.lastApiErrorAt ? Date.parse(prefs.lastApiErrorAt) : 0;
+        if (prefs.notifications.api !== false && (!lastAlert || Date.now() - lastAlert > 60 * 60 * 1000)) {
+          const sent = await notifyUser(userId,
+            "## ⚠️ Nitrado-Verbindung fehlgeschlagen\nDie Nitrado-API konnte dein Konto gerade nicht abfragen. Prüfe deinen Langzeit-Token und den Status deines Nitrado-Kontos. Ich versuche es automatisch erneut.\n\n**Fehler:** " + String(error.message || error).slice(0, 400),
+            0xED4245);
+          if (sent) {
+            prefs.lastApiErrorAt = new Date().toISOString();
+            saveState(state);
+          }
+        }
       }
     }
     client.user?.setActivity(userIds.length + " verbundene Nitrado-Konten", { type: ActivityType.Watching });
